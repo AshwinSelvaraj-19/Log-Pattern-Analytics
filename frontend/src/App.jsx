@@ -1,181 +1,156 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Chart from 'chart.js/auto'
+import { Activity, AlertTriangle, ArrowDownToLine, ArrowRight, BarChart3, Check, ChevronDown, CircleHelp, Database, FileSearch, FileText, Fingerprint, Gauge, Globe2, HardDrive, LockKeyhole, Menu, MonitorDot, Network, Play, Radar, RefreshCw, Search, Settings2, Shield, ShieldAlert, ShieldCheck, SkipForward, SlidersHorizontal, Terminal, UploadCloud, Wifi, WifiOff, X } from 'lucide-react'
 
-const SEVERITY_COLORS = {
-  Critical: '#ef4444',
-  High: '#f97316',
-  Medium: '#eab308',
-  Low: '#22c55e',
+const NetworkScene = lazy(() => import('./NetworkScene.jsx'))
+const NAV = [
+  { id: 'Overview', icon: Gauge, caption: 'Command center' },
+  { id: 'Live Monitor', icon: Activity, caption: 'Stream & health' },
+  { id: 'Detections', icon: ShieldAlert, caption: 'Threat intelligence' },
+  { id: 'IP Investigation', icon: Fingerprint, caption: 'Source analysis' },
+  { id: 'Log Explorer', icon: FileSearch, caption: 'Run history' },
+  { id: 'Attack Simulator', icon: Network, caption: 'Docker lab' },
+  { id: 'Reports', icon: FileText, caption: 'Evidence & export' },
+  { id: 'Settings', icon: Settings2, caption: 'Workspace controls' },
+]
+const SEVERITY = { Critical: '#f15c73', High: '#f18a59', Medium: '#e9ad41', Low: '#3bb6a3' }
+const THEMES = {
+  pearl: { name: 'Pearl', note: 'Lavender mist', swatches: ['#f6f4ff', '#e2e9ff', '#9a86e9'] },
+  mint: { name: 'Mint Fresh', note: 'Cool glass', swatches: ['#edfff7', '#d3f9eb', '#44bc9f'] },
+  sky: { name: 'Sky Corporate', note: 'Airy blue', swatches: ['#eff8ff', '#d6eaff', '#4b9ae6'] },
+  peach: { name: 'Peach Warm', note: 'Soft sunset', swatches: ['#fff6ed', '#ffe0d5', '#f39d7b'] },
 }
+const COMMANDS = [
+  { id: 'normal', name: 'Normal browsing', description: 'Generate routine HTTP traffic', cmd: 'docker compose --profile tools run --rm normal-user', tone: 'mint' },
+  { id: 'brute', name: 'Brute force', description: 'Repeat local login attempts', cmd: 'docker compose --profile tools run --rm simulator brute', tone: 'rose' },
+  { id: 'sqli', name: 'SQL injection', description: 'Generate recognizable SQLi log signatures', cmd: 'docker compose --profile tools run --rm simulator sqli', tone: 'rose' },
+  { id: 'xss', name: 'XSS probing', description: 'Send controlled reflected-input probes', cmd: 'docker compose --profile tools run --rm simulator xss', tone: 'rose' },
+  { id: 'scan', name: 'Path scanning', description: 'Explore sensitive demo paths', cmd: 'docker compose --profile tools run --rm simulator scan', tone: 'amber' },
+  { id: 'flood', name: 'Request flood', description: 'Generate a bounded local burst', cmd: 'docker compose --profile tools run --rm simulator flood', tone: 'amber' },
+]
+const readSetting = (key, fallback) => { try { return window.localStorage.getItem(key) || fallback } catch { return fallback } }
+const saveSetting = (key, value) => { try { window.localStorage.setItem(key, value) } catch { /* storage optional */ } }
+const fmt = n => Number(n || 0).toLocaleString('en-IN')
+const safeScore = n => Math.max(0, Math.min(100, Number(n) || 0))
+function SeverityPill({ value }) { return <span className={`severity severity-${String(value || 'Low').toLowerCase()}`}>{value || 'Unknown'}</span> }
+function IconButton({ icon: Icon, children, ...props }) { return <button className="glass-button" {...props}><Icon size={16} aria-hidden="true" />{children}</button> }
+function Panel({ className = '', children, title, subtitle, action }) { return <section className={`glass-panel ${className}`}><div className="panel-head"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>{action}</div>{children}</section> }
+function Stat({ label, value, icon: Icon, tone = 'violet', caption }) { const [display, setDisplay] = useState(0); useEffect(() => { const target = Number(value) || 0; if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setDisplay(target); return } let frame; const begin = performance.now(); const step = time => { const t = Math.min(1, (time - begin) / 650); setDisplay(Math.round(target * (1 - Math.pow(1 - t, 3)))); if (t < 1) frame = requestAnimationFrame(step) }; frame = requestAnimationFrame(step); return () => cancelAnimationFrame(frame) }, [value]); return <div className={`stat glass-panel tone-${tone}`}><div className="stat-heading"><span>{label}</span><span className="stat-icon"><Icon size={18} /></span></div><strong>{fmt(display)}</strong><small>{caption}</small></div> }
+function Empty({ icon: Icon = ShieldCheck, title, detail }) { return <div className="empty-state"><Icon size={30} /><strong>{title}</strong><p>{detail}</p></div> }
+function useReducedMotion() { const [reduced, setReduced] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false); useEffect(() => { const m = window.matchMedia('(prefers-reduced-motion: reduce)'); const onChange = () => setReduced(m.matches); m.addEventListener?.('change', onChange); return () => m.removeEventListener?.('change', onChange) }, []); return reduced }
+
+function Entry({ done }) {
+  const [skip, setSkip] = useState(false)
+  useEffect(() => { const timer = window.setTimeout(() => done(), 2180); return () => window.clearTimeout(timer) }, [done])
+  return <div className={`entry ${skip ? 'entry-out' : ''}`} role="status" aria-live="polite"><div className="entry-logo"><Shield size={52} strokeWidth={1.5} /></div><div className="entry-title">LOG<span> / </span>ATLAS</div><div className="entry-caption">LOCAL SECURITY OBSERVABILITY</div><button className="entry-skip" onClick={() => { setSkip(true); done() }}><SkipForward size={15} /> Skip intro</button></div>
+}
+function SeverityChart({ detections, theme }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!ref.current) return
+    const counts = Object.keys(SEVERITY).map(k => detections.filter(d => d.severity === k).length)
+    const c = new Chart(ref.current, { type: 'doughnut', data: { labels: Object.keys(SEVERITY), datasets: [{ data: counts.some(Boolean) ? counts : [1], backgroundColor: counts.some(Boolean) ? Object.values(SEVERITY) : ['#e3e8f1'], borderWidth: 0, hoverOffset: 6, borderRadius: 5 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '78%', animation: { duration: 450 }, plugins: { legend: { display: false }, tooltip: { enabled: counts.some(Boolean) } } } })
+    return () => c.destroy()
+  }, [detections, theme])
+  return <div className="severity-visual"><div className="donut"><canvas ref={ref} aria-label="Distribution of detection severities" role="img" /><div className="donut-center"><strong>{detections.length}</strong><span>Findings</span></div></div><div className="severity-legend">{Object.entries(SEVERITY).map(([key, color]) => <div key={key}><span className="legend-key"><i style={{ background: color }} />{key}</span><strong>{detections.filter(d => d.severity === key).length}</strong></div>)}</div></div>
+}
+function ScoreRows({ scores, onSelect, limit = 8 }) { return scores.length ? <div className="score-list">{scores.slice(0, limit).map(([ip, s]) => <button className="score-row" key={ip} onClick={() => onSelect(ip)}><div className="score-top"><code>{ip}</code><span><strong style={{ color: SEVERITY[s.level] || SEVERITY.Low }}>{safeScore(s.score)}</strong> / 100 <span className="subtle">{s.level}</span></span></div><div className="score-track"><i style={{ width: `${safeScore(s.score)}%`, background: SEVERITY[s.level] || SEVERITY.Low }} /></div><small>{Array.isArray(s.attack_types) && s.attack_types.length ? s.attack_types.join(' · ') : 'No named attack categories'}</small></button>)}</div> : <Empty title="No suspicious sources" detail="Threat scores appear after analysis identifies suspicious IP activity." /> }
+function DetectionTable({ detections, filter = '', onSelect }) { const filtered = detections.filter(d => `${d.ip} ${d.attack_type} ${d.severity} ${d.mitre} ${d.recommendation}`.toLowerCase().includes(filter.toLowerCase())); return filtered.length ? <div className="table-scroll"><table><thead><tr><th>Severity</th><th>Pattern</th><th>Source</th><th>Events</th><th>MITRE</th><th>Recommended response</th></tr></thead><tbody>{filtered.map((d, i) => <tr key={`${d.ip}-${d.attack_type}-${i}`}><td><SeverityPill value={d.severity} /></td><td className="emphasis">{d.attack_type}</td><td><button className="link-code" onClick={() => onSelect(d.ip)}>{d.ip}</button></td><td>{d.count}</td><td><code>{d.mitre || '—'}</code></td><td className="recommendation">{d.recommendation || 'Review source evidence'}</td></tr>)}</tbody></table></div> : <Empty title={detections.length ? 'No matching detections' : 'No detections in this analysis'} detail={detections.length ? 'Adjust the search terms.' : 'Sample, upload, or live data will populate this table.'} /> }
+function NetworkPanel({ detections, motion, nodes = true }) { const [selected, setSelected] = useState(null); return <div className="network-stage"><div className="stage-caption"><span className="live-badge"><span className="dot mint" />DOCKER LAB TOPOLOGY</span><span>Illustrative traffic · not packet capture</span></div>{nodes && <Suspense fallback={<div className="scene-loading">Loading interactive topology…</div>}><NetworkScene detections={detections} motion={motion} selected={selected} onSelect={setSelected} /></Suspense>}{selected && <div className="node-details"><button aria-label="Close node details" onClick={() => setSelected(null)}><X size={14} /></button><strong>{selected.label}</strong><code>{selected.ip || 'Persistent volume'}</code><small>{selected.detail}</small></div>}<div className="scene-foot"><span><span className="key-line mint" /> Normal route</span><span><span className="key-line red" /> Simulated attack route</span><span>Drag to orbit · Click a node</span></div></div> }
+function Command({ item }) { const [copied, setCopied] = useState(false); const copy = async () => { try { await navigator.clipboard.writeText(item.cmd); setCopied(true); window.setTimeout(() => setCopied(false), 1600) } catch { /* insecure context: select from code below */ } }; return <div className="scenario-card"><span className={`scenario-icon ${item.tone}`}><Terminal size={19} /></span><div className="scenario-content"><strong>{item.name}</strong><small>{item.description}</small><code>{item.cmd}</code></div><button className="copy-command" title="Copy local Docker command" onClick={copy}>{copied ? <Check size={15} /> : <ArrowRight size={15} />}</button></div> }
+function SettingToggle({ title, caption, checked, onChange, disabled = false }) { return <div className="setting-row"><div><strong>{title}</strong><small>{caption}</small></div><label className="toggle"><input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} disabled={disabled} /><span /></label></div> }
 
 export default function App() {
   const [report, setReport] = useState(null)
   const [mode, setMode] = useState('sample')
+  const [page, setPage] = useState('Overview')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const chartRef = useRef(null)
-  const chartInstance = useRef(null)
+  const [health, setHealth] = useState(null)
+  const [history, setHistory] = useState([])
+  const [query, setQuery] = useState('')
+  const [selectedIp, setSelectedIp] = useState('')
+  const [theme, setTheme] = useState(() => readSetting('logatlas-theme', 'pearl'))
+  const [compact, setCompact] = useState(() => readSetting('logatlas-compact', 'false') === 'true')
+  const [animated, setAnimated] = useState(() => readSetting('logatlas-motion', 'true') !== 'false')
+  const [autoRefresh, setAutoRefresh] = useState(() => readSetting('logatlas-autorefresh', 'true') !== 'false')
+  const [criticalOnly, setCriticalOnly] = useState(() => readSetting('logatlas-critical', 'false') === 'true')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [introDone, setIntroDone] = useState(false)
+  const [apiReady, setApiReady] = useState(false)
   const socketRef = useRef(null)
+  const sequence = useRef(0)
+  const prefersReduced = useReducedMotion()
+  const motion = animated && !prefersReduced
+  const detections = useMemo(() => report?.detections ?? [], [report])
+  const scoreEntries = useMemo(() => Object.entries(report?.threat_scores ?? {}).sort((a, b) => safeScore(b[1].score) - safeScore(a[1].score)), [report])
+  const visibleDetections = criticalOnly ? detections.filter(d => d.severity === 'Critical') : detections
+  const criticalCount = detections.filter(d => d.severity === 'Critical').length
 
-  async function load(path, options) {
-    setLoading(true)
-    setError('')
+  useEffect(() => { document.documentElement.dataset.theme = THEMES[theme] ? theme : 'pearl'; saveSetting('logatlas-theme', theme) }, [theme])
+  useEffect(() => { document.documentElement.dataset.compact = String(compact); saveSetting('logatlas-compact', String(compact)) }, [compact])
+  useEffect(() => { saveSetting('logatlas-motion', String(animated)) }, [animated])
+  useEffect(() => { saveSetting('logatlas-autorefresh', String(autoRefresh)) }, [autoRefresh])
+  useEffect(() => { saveSetting('logatlas-critical', String(criticalOnly)) }, [criticalOnly])
+  useEffect(() => { if (prefersReduced) setIntroDone(true) }, [prefersReduced])
+
+  const stopLive = useCallback(() => { if (socketRef.current) { socketRef.current.close(); socketRef.current = null } }, [])
+  const load = useCallback(async (path, options) => {
+    const request = ++sequence.current
+    setLoading(true); setError('')
     try {
-      const res = await fetch(path, options)
-      if (!res.ok) throw new Error(`Request failed: ${res.status}`)
-      setReport(await res.json())
-    } catch (e) {
-      setError(`Cannot reach analyzer backend. Is Docker running? (${e.message})`)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  function stopLive() {
-    socketRef.current?.close()
-    socketRef.current = null
-  }
-
-  function showSample() {
-    stopLive()
-    setMode('sample')
-    load('/api/analyze/sample')
-  }
-
-  function showLive() {
-    stopLive()
-    setMode('live')
-    load('/api/live')
-    const proto = window.location.protocol === 'https:' ? 'wss' : 'ws'
-    const ws = new WebSocket(`${proto}://${window.location.host}/ws/live`)
-    socketRef.current = ws
-    ws.onmessage = (event) => setReport(JSON.parse(event.data))
-    ws.onerror = () => setError('Live connection failed. Showing last loaded report.')
-  }
-
-  async function upload(event) {
-    const file = event.target.files?.[0]
-    if (!file) return
-    stopLive()
-    setMode('upload')
-    const form = new FormData()
-    form.append('file', file)
-    load('/api/analyze/upload', { method: 'POST', body: form })
-  }
-
-  useEffect(() => {
-    showSample()
-    return stopLive
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      const response = await fetch(path, options)
+      if (!response.ok) { const body = await response.text().catch(() => ''); throw Error(`${response.status} ${body.slice(0, 120)}`) }
+      const data = await response.json()
+      if (request === sequence.current) setReport(data)
+    } catch (e) { if (request === sequence.current) setError(`Analyzer unavailable: ${e.message}`) }
+    finally { if (request === sequence.current) setLoading(false) }
   }, [])
-
-  const detections = report?.detections ?? []
-  const scores = Object.entries(report?.threat_scores ?? {})
-
-  useEffect(() => {
-    if (!chartRef.current) return
-    const counts = ['Critical', 'High', 'Medium', 'Low'].map(
-      (s) => detections.filter((d) => d.severity === s).length,
-    )
-    chartInstance.current?.destroy()
-    chartInstance.current = new Chart(chartRef.current, {
-      type: 'doughnut',
-      data: {
-        labels: ['Critical', 'High', 'Medium', 'Low'],
-        datasets: [{
-          data: counts,
-          backgroundColor: Object.values(SEVERITY_COLORS),
-          borderColor: '#0b1220',
-        }],
-      },
-      options: { plugins: { legend: { labels: { color: '#cbd5e1' } } } },
-    })
-  }, [report])
-
-  return (
-    <main>
-      <header>
-        <h1>Cybersecurity Log Pattern Analyzer</h1>
-        <p>Real-time mini-SIEM: demo website logs → attack detection → threat score → report</p>
-      </header>
-
-      <section className="controls">
-        <button className={mode === 'sample' ? 'active' : ''} onClick={showSample}>
-          Sample log
-        </button>
-        <button className={mode === 'live' ? 'active' : ''} onClick={showLive}>
-          Live demo site {mode === 'live' && <span className="dot" />}
-        </button>
-        <label className={`upload ${mode === 'upload' ? 'active' : ''}`}>
-          Upload log file
-          <input type="file" accept=".log,.txt,.gz" onChange={upload} hidden />
-        </label>
-        {loading && <span>Analysing…</span>}
-      </section>
-
-      {error && <p className="error">{error}</p>}
-      {report?.note && <p className="note">{report.note}</p>}
-
-      <section className="cards">
-        <div className="card"><strong>{report?.total_events ?? 0}</strong><span>Log events</span></div>
-        <div className="card"><strong>{report?.unique_ips ?? 0}</strong><span>Unique IPs</span></div>
-        <div className="card danger"><strong>{detections.length}</strong><span>Detections</span></div>
-        <div className="card danger">
-          <strong>{detections.filter((d) => d.severity === 'Critical').length}</strong>
-          <span>Critical</span>
-        </div>
-      </section>
-
-      <section className="grid">
-        <div className="panel">
-          <h2>Severity</h2>
-          <canvas ref={chartRef} height="220" />
-        </div>
-        <div className="panel">
-          <h2>Threat score by IP</h2>
-          {scores.length === 0 && <p>No suspicious IPs detected.</p>}
-          {scores.map(([ip, s]) => (
-            <div className="score" key={ip}>
-              <div className="score-head">
-                <code>{ip}</code>
-                <span style={{ color: SEVERITY_COLORS[s.level] }}>
-                  {s.score}/100 {s.level}
-                </span>
-              </div>
-              <div className="bar">
-                <div style={{ width: `${s.score}%`, background: SEVERITY_COLORS[s.level] }} />
-              </div>
-              <small>{s.attack_types.join(', ')}</small>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="panel">
-        <h2>Detections</h2>
-        {detections.length === 0 && <p>No attacks detected in this log.</p>}
-        <table>
-          <thead>
-            <tr><th>Severity</th><th>Attack</th><th>Source IP</th><th>Count</th><th>MITRE</th><th>Fix</th></tr>
-          </thead>
-          <tbody>
-            {detections.map((d, i) => (
-              <tr key={i}>
-                <td><span className="pill" style={{ background: SEVERITY_COLORS[d.severity] }}>{d.severity}</span></td>
-                <td>{d.attack_type}</td>
-                <td><code>{d.ip}</code></td>
-                <td>{d.count}</td>
-                <td>{d.mitre}</td>
-                <td>{d.recommendation}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-
-      <footer>
-        Detection only — analyse logs you own. Simulate attacks only on the local demo site.
-      </footer>
-    </main>
-  )
+  const refreshHealth = useCallback(async () => { try { const res = await fetch('/api/health'); if (!res.ok) throw Error('Health check failed'); setHealth(await res.json()); setApiReady(true) } catch { setHealth(null); setApiReady(false) } }, [])
+  const refreshHistory = useCallback(async () => { try { const res = await fetch('/api/history?limit=40'); if (res.ok) setHistory(await res.json()) } catch { /* remains empty */ } }, [])
+  const showSample = useCallback(() => { stopLive(); setMode('sample'); load('/api/analyze/sample') }, [stopLive, load])
+  const showLive = useCallback(() => {
+    stopLive(); setMode('live'); load('/api/live')
+    const ws = new WebSocket(`${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/ws/live`)
+    socketRef.current = ws
+    ws.onmessage = e => { try { setReport(JSON.parse(e.data)); setError('') } catch { setError('Malformed live message received.') } }
+    ws.onerror = () => setError('Live stream disconnected; showing most recent analysis.')
+    ws.onclose = () => { if (socketRef.current === ws) socketRef.current = null }
+  }, [stopLive, load])
+  const upload = async event => { const file = event.target.files?.[0]; event.target.value = ''; if (!file) return; if (file.size > 5 * 1024 * 1024) { setError('File exceeds backend 5 MB upload limit.'); return } stopLive(); setMode('upload'); const form = new FormData(); form.append('file', file); await load('/api/analyze/upload', { method: 'POST', body: form }); refreshHistory() }
+  useEffect(() => { showSample(); refreshHealth(); refreshHistory(); return () => { sequence.current++; stopLive() } }, [showSample, refreshHealth, refreshHistory, stopLive])
+  useEffect(() => { if (!autoRefresh || mode !== 'live') return; const timer = window.setInterval(() => { refreshHealth(); refreshHistory() }, 10000); return () => window.clearInterval(timer) }, [autoRefresh, mode, refreshHealth, refreshHistory])
+  const navigate = id => { setPage(id); setMenuOpen(false); setQuery(''); if (id === 'Log Explorer' || id === 'Reports') refreshHistory() }
+  const investigate = ip => { setSelectedIp(ip); navigate('IP Investigation') }
+  const refresh = () => { if (mode === 'live') load('/api/live'); else if (mode === 'sample') load('/api/analyze/sample'); refreshHealth(); refreshHistory() }
+  const exportJson = () => { if (!report) return; const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }); download(blob, 'logatlas-report.json') }
+  const exportCsv = () => { if (!report) return; const header = ['severity', 'attack_type', 'ip', 'count', 'mitre', 'recommendation']; const csv = [header.join(','), ...detections.map(d => header.map(k => `"${String(d[k] ?? '').replaceAll('"', '""')}"`).join(','))].join('\r\n'); download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'logatlas-detections.csv') }
+  const ipDetail = (report?.threat_scores ?? {})[selectedIp]
+  return <div className="app-shell">
+    {!introDone && motion && <Entry done={() => setIntroDone(true)} />}
+    <button className="mobile-nav-toggle glass-button" aria-label="Open navigation" onClick={() => setMenuOpen(true)}><Menu size={20} /></button>
+    {menuOpen && <button className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
+    <aside className={`sidebar glass-panel ${menuOpen ? 'sidebar-open' : ''}`}>
+      <div className="brand"><span className="brand-icon"><Shield size={24} strokeWidth={2} /></span><div><strong>LOG<span>ATLAS</span></strong><small>SECURITY OPERATIONS</small></div><button className="close-menu" aria-label="Close menu" onClick={() => setMenuOpen(false)}><X size={18} /></button></div>
+      <div className="sidebar-section-label">WORKSPACE</div><nav aria-label="Primary navigation">{NAV.map(({ id, icon: Icon }) => <button key={id} className={`nav-item ${page === id ? 'is-active' : ''}`} aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}><Icon size={18} strokeWidth={1.8} /><span>{id}</span>{page === id && <span className="nav-indicator" />}</button>)}</nav>
+      <div className="sidebar-bottom"><div className="sidebar-status"><span className={`dot ${apiReady ? 'mint' : 'red'}`} /><div><strong>{apiReady ? 'API operational' : 'Backend offline'}</strong><small>{health?.storage || 'Local lab connectivity'}</small></div></div><div className="sidebar-foot">MINI SIEM <span>v2.1 · LOCAL FIRST</span></div></div>
+    </aside>
+    <div className="main-area">
+      <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><span className="crumb-sep">/</span><strong>{page}</strong></div><div className="topbar-actions"><span className={`service-indicator ${apiReady ? 'online' : ''}`}><span className={`dot ${apiReady ? 'mint' : 'red'}`} />{apiReady ? 'System healthy' : 'API offline'}</span><button className="icon-only glass-button" aria-label="Refresh current analysis" title="Refresh" onClick={refresh} disabled={loading}><RefreshCw size={17} className={loading ? 'spin' : ''} /></button><span className="avatar">LA</span></div></header>
+      <main className="content"><div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> SECURITY / {page.toUpperCase()}</div><h1>{page === 'Overview' ? <>Security, <span>in focus.</span></> : page}</h1><p>{NAV.find(x => x.id === page)?.caption} · Docker lab analysis, with transparent data provenance.</p></div><div className="heading-actions"><button className="glass-button" onClick={showSample}><Database size={16} /> Sample logs</button><button className={`glass-button primary ${mode === 'live' ? 'selected' : ''}`} onClick={() => { showLive(); navigate('Live Monitor') }}><Activity size={16} />{mode === 'live' ? 'Live connected' : 'Start live monitor'}</button></div></div>
+      {error && <div role="alert" className="alert-strip"><AlertTriangle size={18} /><span>{error}</span><button onClick={() => setError('')} aria-label="Dismiss"><X size={16} /></button></div>}
+      {report?.note && <div className="notice-strip"><CircleHelp size={17} />{report.note}</div>}
+      {page === 'Overview' && <div className="page-content"><section className="hero-grid"><div className="hero-intro glass-panel"><div className="hero-chip"><span className="dot mint" /> LOCAL SECURITY LAB</div><h2>Visibility across<br /><span>every log signal.</span></h2><p>Inspect the configured Docker topology, watch threat patterns emerge, and investigate evidence without fictional global telemetry.</p><div className="hero-cta"><button className="glass-button primary" onClick={() => navigate('Attack Simulator')}><Network size={17} /> Explore lab <ArrowRight size={15} /></button><button className="glass-button" onClick={() => navigate('Detections')}>View detections</button></div><div className="hero-mini"><span><ShieldCheck size={17} /> Detection only</span><span><HardDrive size={17} /> SQLite local</span></div></div><div className="hero-scene glass-panel"><NetworkPanel detections={detections} motion={motion} /></div></section><section className="stats-grid"><Stat label="Log events" value={report?.total_events} icon={FileText} tone="violet" caption="Current analysis" /><Stat label="Unique IPs" value={report?.unique_ips} icon={Globe2} tone="blue" caption="Observed sources" /><Stat label="Detections" value={detections.length} icon={Radar} tone="orange" caption="Pattern matches" /><Stat label="Critical alerts" value={criticalCount} icon={ShieldAlert} tone="red" caption="Highest severity" /></section><section className="overview-grid"><Panel title="Threat distribution" subtitle="Severity classes in this report"><SeverityChart detections={detections} theme={theme} /></Panel><Panel title="Source risk index" subtitle="Click an IP to inspect evidence" action={<button className="subtle-button" onClick={() => navigate('IP Investigation')}>All sources <ArrowRight size={14} /></button>}><ScoreRows scores={scoreEntries} onSelect={investigate} limit={4} /></Panel></section><Panel title="Latest detections" subtitle="Derived from the selected analyzer report" action={<button className="subtle-button" onClick={() => navigate('Detections')}>Full list <ArrowRight size={14} /></button>}><DetectionTable detections={visibleDetections.slice(0, 5)} onSelect={investigate} /></Panel></div>}
+      {page === 'Live Monitor' && <div className="page-content"><div className="control-bar glass-panel"><div><strong>Analysis source</strong><small>Switch between real backend endpoints</small></div><div className="source-actions"><button className={`glass-button ${mode === 'sample' ? 'selected' : ''}`} onClick={showSample}><Database size={16} /> Sample</button><button className={`glass-button ${mode === 'live' ? 'selected' : ''}`} onClick={showLive}><Wifi size={16} /> Live websocket</button><label className={`glass-button upload-button ${mode === 'upload' ? 'selected' : ''}`}><UploadCloud size={16} /> Upload log<input type="file" accept=".log,.txt,.gz" onChange={upload} hidden /></label></div></div><section className="stats-grid"><Stat label="Events captured" value={report?.total_events} icon={FileText} caption="Current report" /><Stat label="Sources" value={report?.unique_ips} icon={Globe2} caption="Unique addresses" /><Stat label="Suspicious patterns" value={detections.length} icon={Radar} caption="Detected matches" /><Stat label="Skipped lines" value={report?.skipped_lines} icon={AlertTriangle} caption="Parser exclusions" /></section><div className="two-col"><Panel title="Stream connection" subtitle="Backend monitor status"><div className="health-overview"><span className={`health-orb ${apiReady ? 'okay' : 'down'}`}>{apiReady ? <Wifi size={32} /> : <WifiOff size={32} />}</span><div><strong>{mode === 'live' ? 'Live analysis selected' : `Source: ${mode}`}</strong><p>WebSocket: <code>/ws/live</code></p><p>Access log: <code>{health?.live_log || 'Unavailable'}</code></p><p>Log file detected: <b>{health?.live_log_exists ? 'Yes' : 'No'}</b></p></div></div><p className="helper">The WebSocket emits new analysis reports when the Nginx access log changes. No fabricated event stream is shown.</p></Panel><Panel title="HTTP status overview" subtitle="Counts returned by the engine"><div className="status-list">{Object.entries(report?.status_counts ?? {}).length ? Object.entries(report.status_counts).map(([code, count]) => <div className="status-row" key={code}><code>HTTP {code}</code><div className="score-track"><i style={{ width: `${Math.min(100, (Number(count) / Math.max(1, report.total_events)) * 100)}%` }} /></div><strong>{fmt(count)}</strong></div>) : <Empty icon={BarChart3} title="No status aggregates" detail="The active report has no HTTP status counts." />}</div></Panel></div><Panel title="Live threat scores" subtitle="Current analysis frame"><ScoreRows scores={scoreEntries} onSelect={investigate} /></Panel></div>}
+      {page === 'Detections' && <div className="page-content"><div className="filter-panel glass-panel"><div className="search-field"><Search size={17} /><input placeholder="Search patterns, IPs, MITRE…" aria-label="Search detections" value={query} onChange={e => setQuery(e.target.value)} /></div><label className="filter-check"><input type="checkbox" checked={criticalOnly} onChange={e => setCriticalOnly(e.target.checked)} /> Critical only</label><span className="filter-count">{visibleDetections.length} findings</span></div><Panel title="Detection evidence" subtitle="Reported by FastAPI analysis, never synthetic"><DetectionTable detections={visibleDetections} filter={query} onSelect={investigate} /></Panel><div className="two-col"><Panel title="Severity breakdown"><SeverityChart detections={detections} theme={theme} /></Panel><Panel title="Analysis guidance"><div className="guidance"><ShieldCheck size={30} /><h3>Evidence first, action second.</h3><p>Detections are pattern-based findings from the submitted log. Investigate event context before interpreting any alert as a confirmed compromise.</p><button className="glass-button" onClick={() => navigate('IP Investigation')}>Investigate sources <ArrowRight size={15} /></button></div></Panel></div></div>}
+      {page === 'IP Investigation' && <div className="page-content"><div className="two-col investigation"><Panel title="Ranked IP addresses" subtitle="Sorted by reported threat score"><ScoreRows scores={scoreEntries} onSelect={setSelectedIp} limit={100} /></Panel><Panel title="Investigation dossier" subtitle="Selected source and associated patterns"><div className="ip-selector"><label htmlFor="ip-select">Source address</label><select id="ip-select" value={selectedIp && scoreEntries.some(([ip]) => ip === selectedIp) ? selectedIp : scoreEntries[0]?.[0] || ''} onChange={e => setSelectedIp(e.target.value)}>{scoreEntries.map(([ip]) => <option key={ip} value={ip}>{ip}</option>)}</select></div>{scoreEntries.length ? (() => { const ip = selectedIp && ipDetail ? selectedIp : scoreEntries[0][0]; const data = (report?.threat_scores ?? {})[ip]; return <><div className="ip-identity"><span className="ip-avatar"><Fingerprint size={23} /></span><div><code>{ip}</code><span>Source from current report</span></div></div><div className="dossier-score"><strong>{safeScore(data.score)}<small> / 100</small></strong><SeverityPill value={data.level} /></div><div className="score-track"><i style={{ width: `${safeScore(data.score)}%`, background: SEVERITY[data.level] || SEVERITY.Low }} /></div><h3>Associated detections</h3>{detections.filter(d => d.ip === ip).map((d, i) => <div className="dossier-detection" key={i}><SeverityPill value={d.severity} /><strong>{d.attack_type}</strong><small>{d.count} events · {d.mitre || 'Not mapped'}</small><p>{d.recommendation}</p></div>)}</> })() : <Empty title="No scored addresses" detail="Run analysis on a log containing suspicious activity." />}</Panel></div></div>}
+      {page === 'Log Explorer' && <div className="page-content"><div className="control-bar glass-panel"><div><strong>Data sources</strong><small>Analysis history saved by backend SQLite</small></div><div className="source-actions"><button className="glass-button" onClick={refreshHistory}><RefreshCw size={16} /> Refresh runs</button><label className="glass-button upload-button"><UploadCloud size={16} /> Analyze file<input type="file" accept=".log,.txt,.gz" onChange={upload} hidden /></label></div></div><Panel title="Recent analysis runs" subtitle="GET /api/history · no raw-event endpoint in this version"><div className="table-scroll"><table><thead><tr><th>Run</th><th>Timestamp (UTC)</th><th>Source</th><th>Events</th><th>Detections</th></tr></thead><tbody>{history.map(row => <tr key={row.id}><td><code>#{row.id}</code></td><td>{new Date(row.created_at).toLocaleString()}</td><td>{row.source}</td><td>{fmt(row.total_events)}</td><td>{fmt(row.detections)}</td></tr>)}</tbody></table>{history.length === 0 && <Empty icon={Database} title="No saved runs yet" detail="Analyze a sample or upload a file to create a history entry." />}</div></Panel><div className="notice-strip"><CircleHelp size={17} /> Raw individual event browsing requires a backend log-events endpoint. This page deliberately displays only the run metadata currently provided.</div></div>}
+      {page === 'Attack Simulator' && <div className="page-content"><div className="sim-top glass-panel"><div className="sim-copy"><div className="hero-chip"><span className="dot mint" /> ISOLATED LOCAL DOCKER NETWORK</div><h2>Understand the attack path.</h2><p>Explore actual Compose service addresses. Scenario controls provide the exact commands to run locally; browser-side remote execution is not implemented.</p></div><div className="sim-visual"><NetworkPanel detections={detections} motion={motion} /></div></div><Panel title="Local scenario launcher" subtitle="Copy commands into a terminal in the repository root" action={<span className="section-tag">LOCAL LAB ONLY</span>}><div className="scenario-grid">{COMMANDS.map(item => <Command key={item.id} item={item} />)}</div><div className="sim-notice"><LockKeyhole size={17} /> Run <code>docker compose up --build</code> first. All simulations are restricted to the demo environment. Then open Live Monitor to observe resulting logs.</div></Panel></div>}
+      {page === 'Reports' && <div className="page-content"><section className="report-hero glass-panel"><div className="report-icon"><FileText size={32} /></div><div><div className="eyebrow">EXPORT CENTER</div><h2>Analysis report</h2><p>Export the exact backend response or its detections table. Exports reflect the currently selected sample, upload, or live report.</p></div><div className="report-actions"><IconButton icon={ArrowDownToLine} onClick={exportJson} disabled={!report}>Download JSON</IconButton><IconButton icon={ArrowDownToLine} onClick={exportCsv} disabled={!report}>Download CSV</IconButton></div></section><section className="stats-grid"><Stat label="Events in report" value={report?.total_events} icon={FileText} /><Stat label="Unique IPs" value={report?.unique_ips} icon={Globe2} /><Stat label="Findings" value={detections.length} icon={Radar} /><Stat label="Saved runs" value={history.length} icon={Database} caption="Most recent 40" /></section><Panel title="Report preview" subtitle="Latest selected analysis"><div className="report-preview"><div><span>Source</span><strong>{report?.source || mode}</strong></div><div><span>Run ID</span><strong>{report?.run_id || 'WebSocket frame / unavailable'}</strong></div><div><span>Storage</span><strong>{health?.storage || 'Backend unknown'}</strong></div><div><span>Risk classification</span><strong>{criticalCount ? `${criticalCount} critical findings` : 'No critical findings'}</strong></div></div><DetectionTable detections={detections} onSelect={investigate} /></Panel></div>}
+      {page === 'Settings' && <div className="page-content settings-layout"><Panel title="Color theme" subtitle="Four bright palettes · consistent semantic threat colors"><div className="theme-grid">{Object.entries(THEMES).map(([key, item]) => <button className={`theme-card ${theme === key ? 'theme-active' : ''}`} key={key} onClick={() => setTheme(key)} aria-pressed={theme === key}><span className="theme-preview" style={{ background: `linear-gradient(135deg, ${item.swatches[0]}, ${item.swatches[1]})` }}><span style={{ background: item.swatches[2] }} /><span /><span /></span><strong>{item.name}</strong><small>{item.note}</small>{theme === key && <Check size={16} className="theme-check" />}</button>)}</div></Panel><div className="two-col"><Panel title="Appearance" subtitle="On-device presentation preferences"><SettingToggle title="Motion and parallax" caption="Turn off animated 3D packet flow" checked={animated && !prefersReduced} onChange={setAnimated} disabled={prefersReduced} /><SettingToggle title="Compact density" caption="Reduce paddings for large tables" checked={compact} onChange={setCompact} />{prefersReduced && <p className="helper">System reduced-motion preference is enforced.</p>}</Panel><Panel title="Monitoring" subtitle="Connection and refresh preferences"><SettingToggle title="Refresh connection metadata" caption="Poll backend health and history every 10 s in Live mode" checked={autoRefresh} onChange={setAutoRefresh} /><div className="setting-row"><div><strong>WebSocket endpoint</strong><small>Server-defined, read-only</small></div><code>/ws/live</code></div></Panel></div><div className="two-col"><Panel title="Detection view" subtitle="Local UI filters, not backend thresholds"><SettingToggle title="Show critical only" caption="Restrict detection tables to Critical findings" checked={criticalOnly} onChange={setCriticalOnly} /><div className="setting-row"><div><strong>Detection engine</strong><small>Server-side Python configuration</small></div><span className="read-only">Backend controlled</span></div></Panel><Panel title="Data and storage" subtitle="Backend-owned, not editable from browser"><div className="setting-row"><div><strong>Primary storage</strong><small>{health?.storage || 'Unknown while backend is offline'}</small></div><Database size={19} /></div><div className="setting-row"><div><strong>Supabase integration</strong><small>Optional future cloud sync</small></div><span className="read-only">{health?.supabase_configured ? 'Configured' : 'Not configured'}</span></div><p className="helper">Threshold editing, retention rules and remote simulation require explicit backend APIs before they can be real settings.</p></Panel></div></div>}
+      <footer className="app-footer"><span><Shield size={14} /> Local-lab security observability · detection only</span><span>LOGATLAS / FASTAPI + REACT</span></footer>
+      </main>
+    </div>
+  </div>
 }
+function download(blob, name) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000) }
