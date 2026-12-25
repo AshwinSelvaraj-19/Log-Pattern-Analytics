@@ -1,0 +1,48 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: #070d1a;
+  color: #e2e8f0;
+}
+main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 40px; }
+header h1 { margin: 0 0 6px; font-size: 30px; }
+header p { margin: 0 0 22px; color: #94a3b8; }
+.controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+button, .upload {
+  background: #111c33; color: #e2e8f0; border: 1px solid #26365c;
+  padding: 10px 16px; border-radius: 10px; cursor: pointer; font-size: 14px;
+}
+button.active, .upload.active { background: #14532d; border-color: #22c55e; }
+.dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  background: #22c55e; margin-left: 6px;
+}
+.error { color: #fca5a5; }
+.note { color: #fde68a; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.card {
+  background: #0b1220; border: 1px solid #1e2a47; border-radius: 14px;
+  padding: 18px; display: flex; flex-direction: column; gap: 4px;
+}
+.card strong { font-size: 32px; }
+.card span { color: #94a3b8; font-size: 13px; }
+.card.danger strong { color: #f87171; }
+.grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 14px; margin-bottom: 14px; }
+@media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+.panel {
+  background: #0b1220; border: 1px solid #1e2a47; border-radius: 14px;
+  padding: 18px; overflow-x: auto;
+}
+.panel h2 { margin: 0 0 14px; font-size: 17px; }
+.score { margin-bottom: 16px; }
+.score-head { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.bar { height: 10px; background: #1e2a47; border-radius: 6px; overflow: hidden; margin-bottom: 5px; }
+.bar div { height: 100%; transition: width .4s; }
+small { color: #94a3b8; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #1e2a47; vertical-align: top; }
+th { color: #94a3b8; font-weight: 600; }
+.pill { color: #0b1220; font-weight: 700; padding: 2px 9px; border-radius: 999px; font-size: 12px; }
+code { color: #7dd3fc; }
+footer { color: #64748b; font-size: 13px; margin-top: 18px; }
