@@ -1,0 +1,1 @@
+{"dependencies":{"chart.js":"^4.4.7","react":"^18.3.1","react-dom":"^18.3.1"},"devDependencies":{"@vitejs/plugin-react":"^4.3.4","vite":"^5.4.11"},"name":"log-pattern-analyzer-dashboard","private":true,"scripts":{"build":"vite build","dev":"vite --host 0.0.0.0 --port 5173","preview":"vite preview --port 3000"},"type":"module","version":"2.0.0"}
