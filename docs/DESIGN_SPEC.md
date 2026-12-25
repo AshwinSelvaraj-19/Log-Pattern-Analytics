@@ -1,4 +1,4 @@
-# LogAtlas design system (v2.1)
+# CyberTrace design system (v2.1)
 
 ## Themes
 

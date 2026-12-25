@@ -42,7 +42,7 @@ function useReducedMotion() { const [reduced, setReduced] = useState(() => windo
 function Entry({ done }) {
   const [skip, setSkip] = useState(false)
   useEffect(() => { const timer = window.setTimeout(() => done(), 2180); return () => window.clearTimeout(timer) }, [done])
-  return <div className={`entry ${skip ? 'entry-out' : ''}`} role="status" aria-live="polite"><div className="entry-logo"><Shield size={52} strokeWidth={1.5} /></div><div className="entry-title">LOG<span> / </span>ATLAS</div><div className="entry-caption">LOCAL SECURITY OBSERVABILITY</div><button className="entry-skip" onClick={() => { setSkip(true); done() }}><SkipForward size={15} /> Skip intro</button></div>
+  return <div className={`entry ${skip ? 'entry-out' : ''}`} role="status" aria-live="polite"><div className="entry-logo"><Shield size={52} strokeWidth={1.5} /></div><div className="entry-title">CYBER<span> / </span>TRACE</div><div className="entry-caption">LOCAL SECURITY OBSERVABILITY</div><button className="entry-skip" onClick={() => { setSkip(true); done() }}><SkipForward size={15} /> Skip intro</button></div>
 }
 function SeverityChart({ detections, theme }) {
   const ref = useRef(null)
@@ -70,11 +70,11 @@ export default function App() {
   const [history, setHistory] = useState([])
   const [query, setQuery] = useState('')
   const [selectedIp, setSelectedIp] = useState('')
-  const [theme, setTheme] = useState(() => readSetting('logatlas-theme', 'pearl'))
-  const [compact, setCompact] = useState(() => readSetting('logatlas-compact', 'false') === 'true')
-  const [animated, setAnimated] = useState(() => readSetting('logatlas-motion', 'true') !== 'false')
-  const [autoRefresh, setAutoRefresh] = useState(() => readSetting('logatlas-autorefresh', 'true') !== 'false')
-  const [criticalOnly, setCriticalOnly] = useState(() => readSetting('logatlas-critical', 'false') === 'true')
+  const [theme, setTheme] = useState(() => readSetting('cybertrace-theme', 'pearl'))
+  const [compact, setCompact] = useState(() => readSetting('cybertrace-compact', 'false') === 'true')
+  const [animated, setAnimated] = useState(() => readSetting('cybertrace-motion', 'true') !== 'false')
+  const [autoRefresh, setAutoRefresh] = useState(() => readSetting('cybertrace-autorefresh', 'true') !== 'false')
+  const [criticalOnly, setCriticalOnly] = useState(() => readSetting('cybertrace-critical', 'false') === 'true')
   const [menuOpen, setMenuOpen] = useState(false)
   const [introDone, setIntroDone] = useState(false)
   const [apiReady, setApiReady] = useState(false)
@@ -87,11 +87,11 @@ export default function App() {
   const visibleDetections = criticalOnly ? detections.filter(d => d.severity === 'Critical') : detections
   const criticalCount = detections.filter(d => d.severity === 'Critical').length
 
-  useEffect(() => { document.documentElement.dataset.theme = THEMES[theme] ? theme : 'pearl'; saveSetting('logatlas-theme', theme) }, [theme])
-  useEffect(() => { document.documentElement.dataset.compact = String(compact); saveSetting('logatlas-compact', String(compact)) }, [compact])
-  useEffect(() => { saveSetting('logatlas-motion', String(animated)) }, [animated])
-  useEffect(() => { saveSetting('logatlas-autorefresh', String(autoRefresh)) }, [autoRefresh])
-  useEffect(() => { saveSetting('logatlas-critical', String(criticalOnly)) }, [criticalOnly])
+  useEffect(() => { document.documentElement.dataset.theme = THEMES[theme] ? theme : 'pearl'; saveSetting('cybertrace-theme', theme) }, [theme])
+  useEffect(() => { document.documentElement.dataset.compact = String(compact); saveSetting('cybertrace-compact', String(compact)) }, [compact])
+  useEffect(() => { saveSetting('cybertrace-motion', String(animated)) }, [animated])
+  useEffect(() => { saveSetting('cybertrace-autorefresh', String(autoRefresh)) }, [autoRefresh])
+  useEffect(() => { saveSetting('cybertrace-critical', String(criticalOnly)) }, [criticalOnly])
   useEffect(() => { if (prefersReduced) setIntroDone(true) }, [prefersReduced])
 
   const stopLive = useCallback(() => { if (socketRef.current) { socketRef.current.close(); socketRef.current = null } }, [])
@@ -123,15 +123,15 @@ export default function App() {
   const navigate = id => { setPage(id); setMenuOpen(false); setQuery(''); if (id === 'Log Explorer' || id === 'Reports') refreshHistory() }
   const investigate = ip => { setSelectedIp(ip); navigate('IP Investigation') }
   const refresh = () => { if (mode === 'live') load('/api/live'); else if (mode === 'sample') load('/api/analyze/sample'); refreshHealth(); refreshHistory() }
-  const exportJson = () => { if (!report) return; const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }); download(blob, 'logatlas-report.json') }
-  const exportCsv = () => { if (!report) return; const header = ['severity', 'attack_type', 'ip', 'count', 'mitre', 'recommendation']; const csv = [header.join(','), ...detections.map(d => header.map(k => `"${String(d[k] ?? '').replaceAll('"', '""')}"`).join(','))].join('\r\n'); download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'logatlas-detections.csv') }
+  const exportJson = () => { if (!report) return; const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }); download(blob, 'cybertrace-report.json') }
+  const exportCsv = () => { if (!report) return; const header = ['severity', 'attack_type', 'ip', 'count', 'mitre', 'recommendation']; const csv = [header.join(','), ...detections.map(d => header.map(k => `"${String(d[k] ?? '').replaceAll('"', '""')}"`).join(','))].join('\r\n'); download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'cybertrace-detections.csv') }
   const ipDetail = (report?.threat_scores ?? {})[selectedIp]
   return <div className="app-shell">
     {!introDone && motion && <Entry done={() => setIntroDone(true)} />}
     <button className="mobile-nav-toggle glass-button" aria-label="Open navigation" onClick={() => setMenuOpen(true)}><Menu size={20} /></button>
     {menuOpen && <button className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <aside className={`sidebar glass-panel ${menuOpen ? 'sidebar-open' : ''}`}>
-      <div className="brand"><span className="brand-icon"><Shield size={24} strokeWidth={2} /></span><div><strong>LOG<span>ATLAS</span></strong><small>SECURITY OPERATIONS</small></div><button className="close-menu" aria-label="Close menu" onClick={() => setMenuOpen(false)}><X size={18} /></button></div>
+      <div className="brand"><span className="brand-icon"><Shield size={24} strokeWidth={2} /></span><div><strong>CYBER<span>TRACE</span></strong><small>SECURITY OPERATIONS</small></div><button className="close-menu" aria-label="Close menu" onClick={() => setMenuOpen(false)}><X size={18} /></button></div>
       <div className="sidebar-section-label">WORKSPACE</div><nav aria-label="Primary navigation">{NAV.map(({ id, icon: Icon }) => <button key={id} className={`nav-item ${page === id ? 'is-active' : ''}`} aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}><Icon size={18} strokeWidth={1.8} /><span>{id}</span>{page === id && <span className="nav-indicator" />}</button>)}</nav>
       <div className="sidebar-bottom"><div className="sidebar-status"><span className={`dot ${apiReady ? 'mint' : 'red'}`} /><div><strong>{apiReady ? 'API operational' : 'Backend offline'}</strong><small>{health?.storage || 'Local lab connectivity'}</small></div></div><div className="sidebar-foot">MINI SIEM <span>v2.1 · LOCAL FIRST</span></div></div>
     </aside>
@@ -148,7 +148,7 @@ export default function App() {
       {page === 'Attack Simulator' && <div className="page-content"><div className="sim-top glass-panel"><div className="sim-copy"><div className="hero-chip"><span className="dot mint" /> ISOLATED LOCAL DOCKER NETWORK</div><h2>Understand the attack path.</h2><p>Explore actual Compose service addresses. Scenario controls provide the exact commands to run locally; browser-side remote execution is not implemented.</p></div><div className="sim-visual"><NetworkPanel detections={detections} motion={motion} /></div></div><Panel title="Local scenario launcher" subtitle="Copy commands into a terminal in the repository root" action={<span className="section-tag">LOCAL LAB ONLY</span>}><div className="scenario-grid">{COMMANDS.map(item => <Command key={item.id} item={item} />)}</div><div className="sim-notice"><LockKeyhole size={17} /> Run <code>docker compose up --build</code> first. All simulations are restricted to the demo environment. Then open Live Monitor to observe resulting logs.</div></Panel></div>}
       {page === 'Reports' && <div className="page-content"><section className="report-hero glass-panel"><div className="report-icon"><FileText size={32} /></div><div><div className="eyebrow">EXPORT CENTER</div><h2>Analysis report</h2><p>Export the exact backend response or its detections table. Exports reflect the currently selected sample, upload, or live report.</p></div><div className="report-actions"><IconButton icon={ArrowDownToLine} onClick={exportJson} disabled={!report}>Download JSON</IconButton><IconButton icon={ArrowDownToLine} onClick={exportCsv} disabled={!report}>Download CSV</IconButton></div></section><section className="stats-grid"><Stat label="Events in report" value={report?.total_events} icon={FileText} /><Stat label="Unique IPs" value={report?.unique_ips} icon={Globe2} /><Stat label="Findings" value={detections.length} icon={Radar} /><Stat label="Saved runs" value={history.length} icon={Database} caption="Most recent 40" /></section><Panel title="Report preview" subtitle="Latest selected analysis"><div className="report-preview"><div><span>Source</span><strong>{report?.source || mode}</strong></div><div><span>Run ID</span><strong>{report?.run_id || 'WebSocket frame / unavailable'}</strong></div><div><span>Storage</span><strong>{health?.storage || 'Backend unknown'}</strong></div><div><span>Risk classification</span><strong>{criticalCount ? `${criticalCount} critical findings` : 'No critical findings'}</strong></div></div><DetectionTable detections={detections} onSelect={investigate} /></Panel></div>}
       {page === 'Settings' && <div className="page-content settings-layout"><Panel title="Color theme" subtitle="Four bright palettes · consistent semantic threat colors"><div className="theme-grid">{Object.entries(THEMES).map(([key, item]) => <button className={`theme-card ${theme === key ? 'theme-active' : ''}`} key={key} onClick={() => setTheme(key)} aria-pressed={theme === key}><span className="theme-preview" style={{ background: `linear-gradient(135deg, ${item.swatches[0]}, ${item.swatches[1]})` }}><span style={{ background: item.swatches[2] }} /><span /><span /></span><strong>{item.name}</strong><small>{item.note}</small>{theme === key && <Check size={16} className="theme-check" />}</button>)}</div></Panel><div className="two-col"><Panel title="Appearance" subtitle="On-device presentation preferences"><SettingToggle title="Motion and parallax" caption="Turn off animated 3D packet flow" checked={animated && !prefersReduced} onChange={setAnimated} disabled={prefersReduced} /><SettingToggle title="Compact density" caption="Reduce paddings for large tables" checked={compact} onChange={setCompact} />{prefersReduced && <p className="helper">System reduced-motion preference is enforced.</p>}</Panel><Panel title="Monitoring" subtitle="Connection and refresh preferences"><SettingToggle title="Refresh connection metadata" caption="Poll backend health and history every 10 s in Live mode" checked={autoRefresh} onChange={setAutoRefresh} /><div className="setting-row"><div><strong>WebSocket endpoint</strong><small>Server-defined, read-only</small></div><code>/ws/live</code></div></Panel></div><div className="two-col"><Panel title="Detection view" subtitle="Local UI filters, not backend thresholds"><SettingToggle title="Show critical only" caption="Restrict detection tables to Critical findings" checked={criticalOnly} onChange={setCriticalOnly} /><div className="setting-row"><div><strong>Detection engine</strong><small>Server-side Python configuration</small></div><span className="read-only">Backend controlled</span></div></Panel><Panel title="Data and storage" subtitle="Backend-owned, not editable from browser"><div className="setting-row"><div><strong>Primary storage</strong><small>{health?.storage || 'Unknown while backend is offline'}</small></div><Database size={19} /></div><div className="setting-row"><div><strong>Supabase integration</strong><small>Optional future cloud sync</small></div><span className="read-only">{health?.supabase_configured ? 'Configured' : 'Not configured'}</span></div><p className="helper">Threshold editing, retention rules and remote simulation require explicit backend APIs before they can be real settings.</p></Panel></div></div>}
-      <footer className="app-footer"><span><Shield size={14} /> Local-lab security observability · detection only</span><span>LOGATLAS / FASTAPI + REACT</span></footer>
+      <footer className="app-footer"><span><Shield size={14} /> Local-lab security observability · detection only</span><span>CYBER TRACE / FASTAPI + REACT</span></footer>
       </main>
     </div>
   </div>
