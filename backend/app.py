@@ -154,3 +154,16 @@ async def ws_live(websocket: WebSocket) -> None:
             await asyncio.sleep(1)
     except WebSocketDisconnect:
         return
+
+
+# --- Hosted single-service mode: serve built frontend if present ---
+_FRONTEND_DIST = ROOT / "frontend" / "dist"
+if _FRONTEND_DIST.is_dir():
+    from fastapi.responses import FileResponse
+    from fastapi.staticfiles import StaticFiles
+
+    app.mount("/assets", StaticFiles(directory=_FRONTEND_DIST / "assets"), name="assets")
+
+    @app.get("/", include_in_schema=False)
+    def _index() -> FileResponse:
+        return FileResponse(_FRONTEND_DIST / "index.html")
