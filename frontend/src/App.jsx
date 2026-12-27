@@ -1651,6 +1651,36 @@ function Hero({ d, go, motion }) {
     </section>
   )
 }
+function Landing({ enter, motion }) {
+  return (
+    <div className="landing">
+      <header className="landingTop">
+        <span className="landingBrand"><LogoMark /> CYBER <span>TRACE</span></span>
+        <button className="btn outline" onClick={() => enter(0)}>Open dashboard <ArrowRight /></button>
+      </header>
+      <section className="landingHero">
+        <div className="landingLeft">
+          <span className="heroLabel">AI LOG SECURITY</span>
+          <h1>Detect attacks<br />hiding<br />in your <span>logs.</span></h1>
+          <ul className="landingChecks">
+            <li><Check /> Log analysis</li>
+            <li><Check /> Threat scoring</li>
+            <li><Check /> MITRE ATT&amp;CK mapping</li>
+          </ul>
+        </div>
+        <Globe3D motion={motion} />
+        <div className="landingRight">
+          <p>CYBER TRACE reads website logs, finds attack patterns, gives each attacker IP a threat score, and shows everything in one simple dashboard.</p>
+          <div className="landingActions">
+            <button className="btn primary" onClick={() => enter(2)}>View detections <ArrowRight /></button>
+            <button className="btn outline" onClick={() => enter(1)}>Live monitor <ArrowRight /></button>
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
+
 function TrustStrip({ d }) {
   const stats = [
     [fmt(d.report?.total_events), 'log events analysed'],
@@ -1697,6 +1727,7 @@ export default function App() {
     [drawer, setDrawer] = useState(''),
     [ip, setIP] = useState('')
   const [commands, setCommands] = useState(false)
+  const [entered, setEntered] = useState(false)
   const visual = { motion, opening, skip: skipped }
   useEffect(() => {
     const key = (e) => {
@@ -1818,6 +1849,8 @@ export default function App() {
       </select>
     </div>
   )
+  if (!entered)
+    return <Landing motion={motion} enter={(n) => { setEntered(true); go(n) }} />
   return (
     <div
       className="workspace"
@@ -1838,7 +1871,7 @@ export default function App() {
           <button className="veil" aria-label="Close navigation" onClick={() => setMenu(false)} />
         )}
         <aside className={'sidebar panel ' + (menu ? 'open' : '')}>
-          <div className="brand">
+          <div className="brand" role="button" tabIndex={0} title="Back to landing page" onClick={() => setEntered(false)} onKeyDown={(e) => e.key === 'Enter' && setEntered(false)}>
             <LogoMark />
             <b>
               CYBER <span>TRACE</span>
