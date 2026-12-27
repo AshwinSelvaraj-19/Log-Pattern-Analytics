@@ -117,7 +117,31 @@ input:focus-visible {
   inset: 0;
   width: 100%;
   height: 100%;
-  overflow: visible;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+.logo3dBack {
+  filter: brightness(0.35) saturate(1.4);
+}
+.logo3dMid {
+  filter: brightness(0.6) saturate(1.3);
+}
+.logo3dShineWrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: polygon(50% 4%, 96% 92%, 4% 92%);
+  transform: translateZ(3px);
+  pointer-events: none;
+}
+.logo3dShineWrap .logo3dShine {
+  position: absolute;
+  top: -10%;
+  left: -70%;
+  width: 42%;
+  height: 120%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
 }
 .logo3dBack {
   transform: translate3d(2.5px, 3px, -9px);
@@ -180,7 +204,7 @@ input:focus-visible {
   }
   88%,
   100% {
-    transform: translateX(215px) skewX(-18deg);
+    transform: translateX(420%) skewX(-18deg);
     opacity: 0;
   }
 }

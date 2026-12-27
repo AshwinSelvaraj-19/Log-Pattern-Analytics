@@ -404,7 +404,7 @@ export function TechniqueCharts({ d, filter }) {
       (a) => a.attack_type,
       (a) => a.count,
     ),
-    tech = aggregate(d.alerts, (a) => a.mitre)
+    tech = aggregate(d.alerts, (a) => a.mitre, (a) => a.count)
   const [view, set] = useState(0)
   if (!cats.length) return null
 
@@ -413,7 +413,7 @@ export function TechniqueCharts({ d, filter }) {
       extra="analysisRail"
       title="Report breakdown"
       icon={view ? Boxes : Layers}
-      action={<small>{view ? 'Detections' : 'Rule hits'}</small>}
+      action={<small>Rule hits</small>}
     >
       <Segments label="Breakdown" items={['Categories', 'MITRE ATT&CK']} value={view} set={set} />
       <div className="breakdown rowIn" key={view}>
@@ -422,18 +422,23 @@ export function TechniqueCharts({ d, filter }) {
         ) : (
           <>
             {tech.length ? (
-              <div className="heat">
-                {tech.map(([name, n]) => {
+              <div className="ranks mitreRanks">
+                {tech.map(([name, n], i) => {
                   const [key, ...words] = name.split(' ')
                   return (
                     <button
                       key={name}
                       onClick={() => filter(key)}
-                      style={{ '--heat': 8 + (26 * n) / tech[0][1] + '%' }}
+                      aria-label={`Filter detections by ${name}, ${n} rule hits`}
                     >
-                      <code>{key}</code>
-                      <strong>{n}</strong>
-                      <small>{words.join(' ') || 'Technique'}</small>
+                      <span className="mitreName">
+                        <code>{key}</code>
+                        <span>{words.join(' ') || 'Technique'}</span>
+                      </span>
+                      <b>
+                        <Count n={n} index={i} />
+                      </b>
+                      <Meter n={n} max={tech[0][1]} label={name} index={i} />
                     </button>
                   )
                 })}
