@@ -67,8 +67,141 @@ input:focus-visible {
   outline: 2px solid #ff6b7e;
   outline-offset: 3px;
 }
-.logoMark {
+/* Animated 3D CYBER TRACE logo (landing header/footer, boot, sidebar) */
+.logo3d {
+  position: relative;
+  display: inline-block;
   flex: none;
+  perspective: 320px;
+  vertical-align: middle;
+  transition: transform 0.35s cubic-bezier(0.2, 0.75, 0.22, 1), filter 0.35s;
+}
+.logo3dGlow {
+  position: absolute;
+  inset: 12% 4%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 43, 69, 0.55), rgba(255, 43, 69, 0) 72%);
+  animation: logoGlow 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+.logo3dOrbit {
+  position: absolute;
+  inset: -9% -13%;
+  border: 1.5px solid rgba(255, 92, 112, 0.55);
+  border-top-color: rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  transform-style: preserve-3d;
+  animation: logoOrbit 5.5s linear infinite;
+  pointer-events: none;
+}
+.logo3dSat {
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 7px 2px rgba(255, 52, 76, 0.95);
+}
+.logo3dCore {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: logoSpin 6s ease-in-out infinite;
+  will-change: transform;
+}
+.logo3dFace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.logo3dBack {
+  transform: translate3d(2.5px, 3px, -9px);
+  opacity: 0.9;
+}
+.logo3dMid {
+  transform: translate3d(1.2px, 1.5px, -4.5px);
+  opacity: 0.95;
+}
+.logo3dFront {
+  transform: translateZ(2px);
+  filter: drop-shadow(0 3px 7px rgba(224, 30, 55, 0.55));
+}
+.logo3dShine {
+  transform: skewX(-18deg);
+  animation: logoShine 3.4s ease-in-out infinite;
+}
+@keyframes logoSpin {
+  0%,
+  100% {
+    transform: rotateX(9deg) rotateY(-21deg) translateY(0);
+  }
+  25% {
+    transform: rotateX(-5deg) rotateY(0deg) translateY(-2px) scale(1.04);
+  }
+  50% {
+    transform: rotateX(9deg) rotateY(21deg) translateY(0);
+  }
+  75% {
+    transform: rotateX(-5deg) rotateY(0deg) translateY(-2px) scale(1.04);
+  }
+}
+@keyframes logoOrbit {
+  from {
+    transform: rotateX(68deg) rotateZ(-14deg) rotate(0deg);
+  }
+  to {
+    transform: rotateX(68deg) rotateZ(-14deg) rotate(360deg);
+  }
+}
+@keyframes logoGlow {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+}
+@keyframes logoShine {
+  0%,
+  55% {
+    transform: translateX(0) skewX(-18deg);
+    opacity: 0;
+  }
+  68% {
+    opacity: 0.9;
+  }
+  88%,
+  100% {
+    transform: translateX(215px) skewX(-18deg);
+    opacity: 0;
+  }
+}
+/* Hover on any brand/button containing the logo: lift + intensify */
+.ctBrand:hover .logo3d,
+.appLogo:hover .logo3d,
+.logo3d:hover {
+  transform: scale(1.14) rotate(-4deg);
+  filter: brightness(1.22) saturate(1.15);
+}
+.ctBrand:hover .logo3dCore,
+.appLogo:hover .logo3dCore {
+  animation-duration: 1.6s;
+}
+/* App motion-off setting freezes the logo too (landing + workspace) */
+.ctLanding[data-motion='false'] .logo3d,
+.ctLanding[data-motion='false'] .logo3d *,
+.soc[data-motion='false'] .logo3d,
+.soc[data-motion='false'] .logo3d * {
+  animation: none !important;
+  transition: none !important;
 }
 .boot {
   min-height: 100svh;
