@@ -2371,3 +2371,76 @@
     grid-template-columns: minmax(0, 1fr) auto 38px 14px;
   }
 }
+
+/* IP Investigation redesign: 320px picker rail + dossier grid. */
+.ipPage { grid-template-columns: 320px minmax(0, 1fr); align-items: start; }
+.ipRail { position: sticky; top: 14px; }
+.ipCards { display: grid; gap: 9px; max-height: 58dvh; overflow: auto; padding: 4px; margin: -4px; }
+.ipCard { position: relative; display: grid; gap: 8px; text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #0d0e13; cursor: pointer; overflow: hidden; }
+.ipCard:hover { border-color: #3a3d49; }
+.ipCard[aria-selected='true'] { border-color: #ff405966; box-shadow: 0 0 0 1px #ff405933, 0 10px 28px #ff234018; }
+.ipCardBed { position: absolute; inset: 0; background: linear-gradient(120deg, #ff23401f, transparent 65%); pointer-events: none; }
+.ipCard > :not(.ipCardBed) { position: relative; }
+.ipCardTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ipCardTop code { font: 600 13.5px var(--mono); color: #f3f3f8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ipCardRisk { display: grid; grid-template-columns: minmax(0, 1fr) 34px; align-items: center; gap: 9px; }
+.ipCardRisk strong { font: 650 16px var(--mono); color: var(--tone); text-align: right; }
+.ipCard small { color: var(--muted); font-size: 11.5px; }
+.ipKeys { margin-top: 10px; }
+.ipHero { background: radial-gradient(ellipse at 95% 0%, #e11c3922, transparent 70%), #13141a; }
+.ipHeroMain { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 280px); gap: 18px; align-items: center; }
+.ipIdentity { display: grid; gap: 7px; justify-items: start; }
+.ipKicker { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+.ipIdentity h2 { font: 650 clamp(21px, 2.2vw, 30px) var(--mono); margin: 0; overflow-wrap: anywhere; }
+.ipScore { display: grid; gap: 6px; }
+.ipScore > span { color: var(--muted); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+.ipScore strong { font: 700 38px/1 var(--display); color: var(--tone); }
+.ipScore strong small { font-size: 15px; color: var(--muted); }
+.ipScore .meter { height: 9px; }
+.ipMeta { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ipMeta dt { color: var(--muted); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; }
+.ipMeta dd { font: 600 14px var(--mono); margin-top: 3px; overflow-wrap: anywhere; }
+.ipGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
+.ipCell { height: 100%; }
+.ipBars { display: grid; gap: 11px; }
+.ipBarRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(70px, .8fr) 36px; align-items: center; gap: 10px; }
+.ipBarRow > span { font-size: 12.5px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ipBarRow strong { font: 650 13px var(--mono); text-align: right; color: var(--tone, #ff7589); }
+.ipTimeline { display: flex; align-items: flex-end; gap: 3px; height: 132px; padding-top: 8px; }
+.ipTimeCol { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; background: #ffffff08; border-radius: 4px 4px 0 0; overflow: hidden; }
+.ipTimeCol i { display: block; width: 100%; height: 100%; transform-origin: bottom; background: linear-gradient(180deg, #ff7589, #e11c39); border-radius: 4px 4px 0 0; }
+.ipTimeAxis { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; color: var(--muted); font: 11px var(--mono); }
+.ipEvidence .query { margin-bottom: 8px; }
+.ipEvidenceRow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 36px; align-items: center; gap: 10px; padding-block: var(--row); border-bottom: 1px solid var(--line); }
+.ipEvidenceMain { display: grid; gap: 2px; }
+.ipEvidenceMain b, .ipEvidenceMain small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ipEvidenceMain small { color: var(--muted); font-family: var(--mono); font-size: 11px; }
+.ipHits { font: 600 12px var(--mono); color: var(--sub); white-space: nowrap; }
+.ipAdvice { color: var(--sub); line-height: 1.65; }
+.ipActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 14px; }
+.ipActions .control { justify-content: center; }
+.ipDrawer pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 1100px) { .ipMeta { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 850px) {
+  .ipPage { grid-template-columns: minmax(0, 1fr); }
+  .ipRail { position: static; }
+  .ipCards { display: flex; overflow-x: auto; overflow-y: hidden; max-height: none; padding-bottom: 8px; }
+  .ipCard { flex: 0 0 168px; }
+  .ipKeys { display: none; }
+  .ipGrid { grid-template-columns: minmax(0, 1fr); }
+  .ipHeroMain { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .ipMeta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ipActions { grid-template-columns: minmax(0, 1fr); }
+  .ipEvidenceRow { grid-template-columns: auto minmax(0, 1fr) 36px; }
+  .ipHits { display: none; }
+  .ipBarRow { grid-template-columns: minmax(0, 1fr) 64px 32px; }
+}
+.ipCardRisk .meter, .ipBarRow .meter { grid-column: auto; }
+.ipTimeCol { max-width: 72px; }
+@media (max-width: 850px) {
+  .ipCard { flex-basis: 182px; }
+  .ipCardTop code { font-size: 12px; }
+  .ipCardTop .pill { font-size: 10.5px; padding-inline: 7px; }
+}
