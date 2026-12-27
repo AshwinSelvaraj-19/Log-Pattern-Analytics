@@ -5,141 +5,145 @@ import {
   Boxes,
   ChartNoAxesColumn,
   ChevronRight,
-  CircleDot,
+  FileWarning,
   Crosshair,
   FileStack,
-  Fingerprint,
   Globe,
   Layers,
   Link2,
   ShieldAlert,
-  ShieldCheck,
 } from 'lucide-react'
 import { aggregate, bucket, eventId, fmt, levels, stamp } from './report'
-import { Effects, Count, Empty, Link, Meter, Panel, Pill, RiskRow, Select, ease } from './ui'
+import { Effects, Depth, Segments, Count, Empty, Link, Meter, Panel, Pill, RiskRow, Select, ease } from './ui'
 
-const tones = ['#ff3956', '#ff824e', '#f5bf50', '#4ed5a8']
 function Metrics({ d }) {
-  const rows = [
-    ['Log events', FileStack, d.report?.total_events],
-    ['Unique IPs', Globe, d.report?.unique_ips],
-    ['Detections', ShieldAlert, d.report ? d.alerts.length : null],
-    ['Flagged IPs', Fingerprint, d.report ? d.scores.length : null],
+  const items = [
+    ['Log events', FileStack, d.report.total_events],
+    ['Unique IPs', Globe, d.report.unique_ips],
+    ['Detections', ShieldAlert, d.alerts.length],
+    ['Skipped lines', FileWarning, d.report.skipped_lines],
   ]
   return (
     <div className="metrics">
-      {rows.map(([name, Icon, n], i) => (
-        <Panel key={name} index={i} extra="stat">
-          <svg className="ripple" viewBox="0 0 150 84" aria-hidden="true">
-            {Array.from({ length: 18 }, (_, j) => (
-              <path
-                key={j}
-                d={
-                  'M0 ' +
-                  (74 + j * 2) +
-                  ' Q50 ' +
-                  (18 + 14 * i + j * 2) +
-                  ' 84 ' +
-                  (49 - j * 1.6) +
-                  ' T170 ' +
-                  (6 + j * 3.6)
-                }
-              />
-            ))}
-          </svg>
-          <div className="statLabel">
+      {items.map(([name, Icon, n], i) => (
+        <Depth key={name} className="stat" index={i}>
+          <span className="chipIcon">
             <Icon />
-            {name}
+          </span>
+          <div>
+            <span className="statLabel">{name}</span>
+            <strong>
+              <Count n={n} />
+            </strong>
           </div>
-          <strong>
-            <Count n={n} />
-          </strong>
-        </Panel>
+        </Depth>
       ))}
     </div>
   )
 }
-function Severity({ d, go }) {
-  const on = useContext(Effects),
-    [focus, hover] = useState(null)
-  const total = d.alerts.length
-  let offset = 0
-  const rows = levels.map((name, i) => {
-    const n = d.alerts.filter((a) => a.severity === name).length
-    const part = (100 * n) / (total || 1),
-      start = offset
-    offset += part
-    return { name, n, part, start, color: tones[i] }
-  })
+
+// Share one zero baseline and the same scale across wrapped rows of status codes.
+function Columns({ items, unit, choose }) {
+  const on = useContext(Effects)
+  const total = items.reduce((a, b) => a + b.n, 0)
+  const max = Math.max(1, ...items.map((x) => x.n))
+  const steps = Math.min(3, max),
+    tick = Math.ceil(max / steps)
+  const [focus, highlight] = useState(null)
+  const Component = choose ? 'button' : 'div'
   return (
-    <Panel title="Alert severity" icon={CircleDot} index={2} extra="severity">
-      {!total ? (
-        <Empty>No detections in this report.</Empty>
-      ) : (
-        <div className="severityBody">
-          <div className="wheel" aria-hidden="true">
-            <svg viewBox="0 0 130 130">
-              <circle
-                cx="65"
-                cy="65"
-                r="63"
-                fill="none"
-                stroke="#555461"
-                strokeWidth="2"
-                strokeDasharray="0.7 3.26"
-              />
-              <circle cx="65" cy="65" r="50" fill="none" stroke="#24252b" strokeWidth="14" />
-              {rows.map(
-                ({ name, n, part, start, color }, i) =>
-                  n > 0 && (
-                    <M.circle
-                      key={name}
-                      cx="65"
-                      cy="65"
-                      pathLength="100"
-                      r="50"
-                      fill="none"
-                      stroke={color}
-                      onClick={() => go(2, { level: name })}
-                      style={{ cursor: 'pointer' }}
-                      strokeDashoffset={-start}
-                      transform="rotate(-90 65 65)"
-                      onMouseEnter={() => hover(i)}
-                      onMouseLeave={() => hover(null)}
-                      initial={on ? { strokeDasharray: '0 100' } : false}
-                      animate={{
-                        strokeDasharray:
-                          Math.max(part - (part === 100 ? 0 : Math.min(part * 0.1, 1)), 0) + ' 100',
-                        strokeWidth: focus === i ? 18 : 14,
-                        opacity: focus === null || i === focus ? 1 : 0.4,
-                      }}
-                      transition={{ duration: on ? 0.48 : 0, ease }}
+    <div
+      className={'columns ' + (choose ? 'levels' : 'httpBars')}
+      style={{ '--digits': fmt(tick * steps).length }}
+      role="group"
+      aria-label={unit}
+    >
+      {Array.from({ length: Math.ceil(items.length / 4) }, (_, j) => {
+        const group = items.slice(j * 4, j * 4 + 4)
+        return (
+          <div className="columnSet" key={j}>
+            <div className="barGrid" aria-hidden="true">
+              {Array.from({ length: steps + 1 }, (_, k) => (
+                <span key={k} style={{ bottom: (k / steps) * 100 + '%' }}>
+                  <small>{fmt(k * tick)}</small>
+                </span>
+              ))}
+            </div>
+            {group.map(({ label, n, tone, description }, i) => {
+              const part = n / (steps * tick),
+                active = focus === label
+              const percent = (100 * n) / (total || 1)
+              const share =
+                percent > 0 && percent < 0.1 ? '<0.1%' : percent.toFixed(1).replace(/\.0$/, '') + '%'
+              return (
+                <Component
+                  key={label}
+                  className="column"
+                  style={{ '--tone': tone, '--height': part * 100 + '%' }}
+                  role={choose ? undefined : 'img'}
+                  tabIndex={0}
+                  aria-label={label + ' ' + (description || '') + ' · ' + fmt(n) + ' ' + unit + ' · ' + share}
+                  onFocus={() => highlight(label)}
+                  onBlur={() => highlight(null)}
+                  onMouseEnter={() => highlight(label)}
+                  onMouseLeave={() => highlight(null)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') highlight(null)
+                  }}
+                  onClick={choose ? () => choose(label) : () => highlight(label)}
+                >
+                  <span className="barWell">
+                    <M.i
+                      initial={false}
+                      animate={on ? undefined : { scaleY: part }}
+                      whileInView={on ? { scaleY: part } : undefined}
+                      viewport={{ once: true }}
+                      style={{ scaleY: on ? 0 : part }}
+                      transition={{ duration: on ? 0.48 : 0, delay: on ? i * 0.055 : 0, ease }}
                     />
-                  ),
-              )}
-            </svg>
-            <span>{focus === null ? <ShieldCheck /> : <b>{Math.round(rows[focus].part)}%</b>}</span>
+                    <b>
+                      <Count n={n} index={i} />
+                    </b>
+                  </span>
+                  <span className="barKey">{label}</span>
+                  {description && <small>{description}</small>}
+                  {active && (
+                    <M.span
+                      className="barTip"
+                      role="tooltip"
+                      initial={on ? { opacity: 0, y: 4 } : false}
+                      animate={{ opacity: 1, y: 0 }}
+                    >
+                      {share}
+                    </M.span>
+                  )}
+                </Component>
+              )
+            })}
           </div>
-          <div className="legend">
-            {rows.map(({ name, n, part, color }, i) => (
-              <button
-                key={name}
-                style={{ '--tone': color }}
-                aria-label={name + ' · ' + n + ' detections'}
-                onFocus={() => hover(i)}
-                onBlur={() => hover(null)}
-                onMouseEnter={() => hover(i)}
-                onMouseLeave={() => hover(null)}
-                onClick={() => go(2, { level: name })}
-              >
-                <i />
-                {name}
-                <b>{n}</b>
-                <small>{Math.round(part)}%</small>
-              </button>
-            ))}
-          </div>
-        </div>
+        )
+      })}
+    </div>
+  )
+}
+function Severity({ d, go }) {
+  const items = levels.map((label, i) => ({
+    label,
+    tone: ['#ff3852', '#ff8146', '#f9c34c', '#49d7ab'][i],
+    n: d.alerts.filter((a) => a.severity === label).length,
+  }))
+  return (
+    <Panel
+      title="Alert severity"
+      icon={ChartNoAxesColumn}
+      index={2}
+      extra="severity"
+      action={<small>Detections</small>}
+    >
+      {d.alerts.length ? (
+        <Columns unit="detections" items={items} choose={(level) => go(2, { level })} />
+      ) : (
+        <Empty>No detections in this report.</Empty>
       )}
     </Panel>
   )
@@ -183,9 +187,7 @@ function Timeline({ d }) {
       extra="timeline"
       index={1}
       action={
-        live ? (
-          <span className="tag">Per minute</span>
-        ) : (
+        live ? null : (
           <Select
             label="Timeline measure"
             value={unit}
@@ -320,15 +322,15 @@ function Timeline({ d }) {
     </Panel>
   )
 }
-export function Feed({ d, go, inspect, rail = false }) {
-  const alerts = d.alerts.slice(0, rail ? 4 : Math.min(5, Math.max(3, d.scores.length)))
+export function Feed({ d, go, inspect }) {
+  const alerts = d.alerts.slice(0, 5)
   return (
     <Panel
-      title={rail ? 'Alert stream' : 'Recent detections'}
+      title="Alert stream"
       icon={ShieldAlert}
       action={<Link onClick={() => go(2, { level: '' })}>View all</Link>}
       index={3}
-      extra={rail ? 'rail' : 'recent'}
+      extra="rail"
     >
       {!alerts.length ? (
         <Empty>No detections yet.</Empty>
@@ -368,7 +370,7 @@ export function Overview(props) {
       <div className="overviewGrid">
         <Timeline d={d} />
         <Severity {...props} />
-        <Feed {...props} />
+
         <Panel
           title="Top attacker IPs"
           icon={Crosshair}
@@ -380,10 +382,12 @@ export function Overview(props) {
             <>
               <div className="axisTitle">
                 <span>Source address</span>
+                <span>Risk level</span>
+                <span>Matched rules</span>
                 <span>Risk / 100</span>
               </div>
-              {d.scores.slice(0, 5).map((row) => (
-                <RiskRow key={row[0]} row={row} open={inspect} />
+              {d.scores.slice(0, 5).map((row, i) => (
+                <RiskRow key={row[0]} row={row} index={i} open={inspect} />
               ))}
             </>
           ) : (
@@ -401,42 +405,60 @@ export function TechniqueCharts({ d, filter }) {
       (a) => a.count,
     ),
     tech = aggregate(d.alerts, (a) => a.mitre)
+  const [view, set] = useState(0)
   if (!cats.length) return null
+
   return (
-    <div className="pair">
-      <Panel title="Detection categories" icon={Layers} action={<small>Rule hits</small>}>
-        <div className="ranks">
-          {cats.map(([name, n]) => (
-            <button key={name} onClick={() => filter(name)}>
-              <span>{name}</span>
-              <b>{fmt(n)}</b>
-              <Meter n={n} max={cats[0][1]} label={name} />
-            </button>
-          ))}
-        </div>
-      </Panel>
-      <Panel title="MITRE ATT&CK" icon={Boxes} action={<small>Detections</small>} index={1}>
-        {tech.length ? (
-          <div className="heat">
-            {tech.map(([name, n]) => {
-              const [key, ...words] = name.split(' ')
-              return (
-                <button
-                  key={name}
-                  onClick={() => filter(key)}
-                  style={{ '--heat': 8 + (26 * n) / tech[0][1] + '%' }}
-                >
-                  <code>{key}</code>
-                  <strong>{n}</strong>
-                  <small>{words.join(' ') || 'Technique'}</small>
-                </button>
-              )
-            })}
-          </div>
+    <Panel
+      extra="analysisRail"
+      title="Report breakdown"
+      icon={view ? Boxes : Layers}
+      action={<small>{view ? 'Detections' : 'Rule hits'}</small>}
+    >
+      <Segments label="Breakdown" items={['Categories', 'MITRE ATT&CK']} value={view} set={set} />
+      <div className="breakdown rowIn" key={view}>
+        {view === 0 ? (
+          <Ranks items={cats} filter={filter} />
         ) : (
-          <Empty>No mapped techniques.</Empty>
+          <>
+            {tech.length ? (
+              <div className="heat">
+                {tech.map(([name, n]) => {
+                  const [key, ...words] = name.split(' ')
+                  return (
+                    <button
+                      key={name}
+                      onClick={() => filter(key)}
+                      style={{ '--heat': 8 + (26 * n) / tech[0][1] + '%' }}
+                    >
+                      <code>{key}</code>
+                      <strong>{n}</strong>
+                      <small>{words.join(' ') || 'Technique'}</small>
+                    </button>
+                  )
+                })}
+              </div>
+            ) : (
+              <Empty>No mapped techniques.</Empty>
+            )}
+          </>
         )}
-      </Panel>
+      </div>
+    </Panel>
+  )
+}
+function Ranks({ items, filter }) {
+  return (
+    <div className="ranks">
+      {items.map(([name, n], i) => (
+        <button key={name} onClick={() => filter(name)}>
+          <span>{name}</span>
+          <b>
+            <Count n={n} index={i} />
+          </b>
+          <Meter n={n} max={items[0][1]} label={name} index={i} />
+        </button>
+      ))}
     </div>
   )
 }
@@ -456,61 +478,35 @@ const httpNames = {
   502: 'Bad gateway',
   503: 'Unavailable',
 }
+
 export function LogCharts({ d, filter }) {
-  const codes = Object.entries(d.report?.status_counts || {}),
-    totalResponses = codes.reduce((sum, entry) => sum + entry[1], 0),
-    max = Math.max(1, ...codes.map((r) => r[1])),
-    on = useContext(Effects)
+  const [view, set] = useState(0)
+  const codes = Object.entries(d.report?.status_counts || {}).map(([label, n]) => ({
+    label,
+    n,
+    tone: { 2: '#4ed5a8', 3: '#94a8ff', 4: '#ff934d', 5: '#ff3851' }[label[0]] || '#a0a1ac',
+    description: httpNames[label] || 'HTTP',
+  }))
   const paths = aggregate(
     d.logs,
     (r) => r.path,
     (r) => r.weight || 1,
   ).slice(0, 5)
   if (!codes.length && !paths.length) return null
+  const showPaths = !!paths.length && (view === 1 || !codes.length)
   return (
-    <div className={codes.length && paths.length ? 'pair' : 'stack'}>
-      {!!codes.length && (
-        <Panel title="HTTP responses" icon={ChartNoAxesColumn} action={<small>Parsed HTTP statuses</small>}>
-          <div className="httpBars">
-            {codes.map(([code, n]) => (
-              <div
-                key={code}
-                tabIndex={0}
-                role="img"
-                aria-label={code + ' ' + (httpNames[code] || '') + ', ' + n + ' responses'}
-                style={{
-                  '--tone': { 2: '#4ed5a8', 3: '#94a8ff', 4: '#ff934d', 5: '#ff3851' }[code[0]] || '#a0a1ac',
-                }}
-              >
-                <b>{fmt(n)}</b>
-                <span>
-                  <M.i
-                    initial={on ? { scaleY: 0 } : false}
-                    animate={{ scaleY: n / max }}
-                    transition={{ duration: on ? 0.5 : 0, ease }}
-                  />
-                </span>
-                <code>{code}</code>
-                <small>{httpNames[code] || 'HTTP'}</small>
-                <em>{((100 * n) / (totalResponses || 1)).toFixed(1)}%</em>
-              </div>
-            ))}
-          </div>
-        </Panel>
+    <Panel
+      extra="analysisRail"
+      title="HTTP analysis"
+      icon={showPaths ? Link2 : ChartNoAxesColumn}
+      action={<small>{showPaths ? 'Evidence only' : 'All statuses'}</small>}
+    >
+      {!!codes.length && !!paths.length && (
+        <Segments items={['Status', 'Paths']} value={view} set={set} label="Log breakdown" />
       )}
-      {!!paths.length && (
-        <Panel title="Top paths" icon={Link2} action={<small>Evidence only</small>} index={1}>
-          <div className="ranks">
-            {paths.map(([path, n]) => (
-              <button key={path} onClick={() => filter(path)}>
-                <code>{path}</code>
-                <b>{fmt(n)}</b>
-                <Meter n={n} label={path} max={paths[0][1]} />
-              </button>
-            ))}
-          </div>
-        </Panel>
-      )}
-    </div>
+      <div className="breakdown rowIn" key={String(showPaths)}>
+        {showPaths ? <Ranks items={paths} filter={filter} /> : <Columns items={codes} unit="responses" />}
+      </div>
+    </Panel>
   )
 }

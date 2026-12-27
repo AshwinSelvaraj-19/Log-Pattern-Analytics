@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion as M, useInView } from 'motion/react'
 import {
-  Activity,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
@@ -12,7 +11,7 @@ import {
   RotateCcw,
   ScrollText,
 } from 'lucide-react'
-import { Panel, Button, Empty, Pill, Select } from './ui'
+import { Panel, Depth, Button, Empty, Pill, Select } from './ui'
 import { fmt, stamp } from './report'
 import { Feed } from './Insights'
 import NetworkScene from './NetworkScene'
@@ -100,7 +99,7 @@ function Controls({ d, scenarios, select, studio, go }) {
     <div className="transport">
       <div className="flow">
         <Radio />
-        <b>{demo ? 'Browser simulation' : d.mode === 'live' ? 'Live reports' : 'Evidence replay'}</b>
+        <b>{demo ? 'Playback' : d.mode === 'live' ? 'Live feed' : 'Evidence replay'}</b>
         {demo && <Button onClick={() => select('sample')}>End demo</Button>}
         {studio && (
           <Button onClick={() => go(1)}>
@@ -135,21 +134,21 @@ function Controls({ d, scenarios, select, studio, go }) {
 }
 function Studio({ scenarios, d, select, go }) {
   return (
-    <Panel title="Scenario studio" icon={FlaskConical} action={<span className="tag">Local simulation</span>}>
+    <Panel title="Scenario studio" icon={FlaskConical}>
       <p className="note">
-        Choose a synthetic playback. It replaces the active report in this tab without sending traffic or
-        saving a run.
+        Browser-only playback replaces the current view. No traffic is sent or history saved.
       </p>
       <div className="scenarioGrid">
         {scenarios.map(({ id, name, Icon, description, severity }, i) => {
           const active = d.scenario?.id === id
           return (
-            <M.button
+            <Depth
+              as="button"
+              index={i}
               className="scenario"
               data-level={severity || 'Low'}
               key={id}
               aria-pressed={active}
-              whileTap={d.motion ? { scale: 0.98 } : undefined}
               onClick={() => select('demo', null, scenarios[i])}
             >
               <span className="spread">
@@ -171,7 +170,7 @@ function Studio({ scenarios, d, select, go }) {
                   </>
                 )}
               </strong>
-            </M.button>
+            </Depth>
           )
         })}
       </div>
@@ -181,52 +180,38 @@ function Studio({ scenarios, d, select, go }) {
 export default function Monitor(props) {
   const { d, page } = props,
     studio = page === 5
+
+  if (studio)
+    return (
+      <>
+        <Studio {...props} />
+        {d.scenario && (
+          <>
+            <Controls {...props} studio />
+            <M.div
+              className="playback"
+              key={d.scenario.id}
+              initial={d.motion ? { opacity: 0.4, y: 8 } : false}
+              animate={{ opacity: 1, y: 0 }}
+            >
+              <b>Latest batch</b>
+              <code>{d.logs[0]?.text}</code>
+              <small>{fmt(d.logs.length)} of 180 retained batches</small>
+            </M.div>
+          </>
+        )}
+      </>
+    )
   return (
     <>
-      {studio && <Studio {...props} />}
-      {(!studio || d.scenario) && (
-        <>
-          <Controls {...props} studio={studio} />
-          <div className="monitorGrid">
-            <NetworkScene d={d} />
-            {studio ? (
-              <Panel title="Playback" icon={Activity}>
-                <M.div
-                  className="playback"
-                  key={d.scenario.id}
-                  initial={d.motion ? { opacity: 0, y: 10 } : false}
-                  animate={{ opacity: 1, y: 0 }}
-                >
-                  <h3>{d.scenario.name}</h3>
-                  <small>{d.pause ? 'Paused' : 'Running'} · simulated data</small>
-                  <dl>
-                    {[
-                      ['Events', d.report?.total_events],
-                      ['Retained batches', d.logs.length],
-                      ['Rule matches', d.alerts.length],
-                      ['HTTP status', d.scenario.status],
-                    ].map(([title, n]) => (
-                      <div key={title} className="spread">
-                        <dt>{title}</dt>
-                        <dd>{fmt(n)}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p>Up to 180 batches are kept in memory.</p>
-                </M.div>
-              </Panel>
-            ) : (
-              <Feed {...props} rail />
-            )}
-          </div>
-          <Ticker key={d.mode} {...props} />
-          {!studio && (
-            <p className="note">
-              Speed changes the visual playback and demo cadence only. Pausing live mode holds the latest
-              report until you resume.
-            </p>
-          )}
-        </>
+      <Controls {...props} studio={false} />
+      <div className="monitorGrid">
+        <NetworkScene d={d} />
+        <Feed {...props} />
+      </div>
+      <Ticker key={d.mode} {...props} />
+      {d.mode === 'live' && (
+        <p className="note">Speed affects playback only. Pausing holds the latest report until you resume.</p>
       )}
     </>
   )

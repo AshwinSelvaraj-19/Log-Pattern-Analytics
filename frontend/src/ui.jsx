@@ -1,5 +1,5 @@
-import { createContext, useContext, useRef, useLayoutEffect, useState } from 'react'
-import { motion as M, animate, useInView } from 'motion/react'
+import { createContext, useContext, useRef, useLayoutEffect, useId, useState } from 'react'
+import { motion as M, animate, useInView, useMotionValue, useSpring } from 'motion/react'
 import { ChevronDown, Search, SearchX, X, ArrowRight, ChevronRight } from 'lucide-react'
 import { fmt } from './report'
 
@@ -14,6 +14,66 @@ export function useEnter(i = 0) {
         transition: { duration: 0.3, ease, delay: Math.min(i, 6) * 0.036 },
       }
     : { initial: false }
+}
+
+// Only non-reading surfaces use perspective. Tables and charts stay in screen space.
+export function Depth({ as = 'div', className = '', index = 0, children, ...rest }) {
+  const on = useContext(Effects)
+  const Tag = as === 'button' ? M.button : M.div
+  const x = useMotionValue(0),
+    y = useMotionValue(0)
+  const spring = { stiffness: 260, damping: 24, mass: 0.6 }
+  const rotateY = useSpring(x, spring),
+    rotateX = useSpring(y, spring)
+  function move(e) {
+    if (!on || e.pointerType !== 'mouse') return
+    const el = e.currentTarget,
+      r = el.getBoundingClientRect()
+    const a = (e.clientX - r.left) / r.width,
+      b = (e.clientY - r.top) / r.height
+    x.set((a - 0.5) * 6)
+    y.set((0.5 - b) * 8)
+    el.style.setProperty('--mx', a * 100 + '%')
+    el.style.setProperty('--my', b * 100 + '%')
+  }
+  function reset() {
+    x.set(0)
+    y.set(0)
+  }
+  return (
+    <Tag
+      {...rest}
+      {...useEnter(index)}
+      className={'depth ' + className}
+      onPointerMove={move}
+      onPointerLeave={reset}
+      onPointerCancel={reset}
+      style={on ? { transformPerspective: 860, rotateX, rotateY } : {}}
+      whileTap={on && as === 'button' ? { scale: 0.985 } : undefined}
+    >
+      {children}
+    </Tag>
+  )
+}
+export function Segments({ label, items, value, set }) {
+  const id = useId(),
+    on = useContext(Effects)
+  return (
+    <div className="segments" role="group" aria-label={label}>
+      {items.map((name, i) => (
+        <button key={name} aria-pressed={i === value} onClick={() => set(i)}>
+          {i === value && (
+            <M.span
+              className="tabBed"
+              layoutId={on ? id : undefined}
+              transition={{ type: 'spring', stiffness: 430, damping: 34 }}
+            />
+          )}
+          {name}
+        </button>
+      ))}
+    </div>
+  )
 }
 export function Panel({ title, icon: Icon, action, children, extra = '', index = 0 }) {
   return (
@@ -65,13 +125,13 @@ export function Link({ children, ...p }) {
 }
 export function Pill({ level }) {
   return (
-    <span className="pill" data-level={level}>
+    <span key={level} className="pill" data-level={level}>
       <i />
       {level || 'Unrated'}
     </span>
   )
 }
-export function Meter({ n, max = 100, label, level }) {
+export function Meter({ n, max = 100, label, level, index = 0 }) {
   const on = useContext(Effects)
   return (
     <span
@@ -86,12 +146,12 @@ export function Meter({ n, max = 100, label, level }) {
       <M.i
         initial={on ? { scaleX: 0 } : false}
         animate={{ scaleX: Math.min(1, n / (max || 1)) }}
-        transition={{ duration: on ? 0.54 : 0, ease }}
+        transition={{ duration: on ? 0.46 : 0, delay: on ? Math.min(6, index) * 0.04 : 0, ease }}
       />
     </span>
   )
 }
-export function Count({ n }) {
+export function Count({ n, index = 0 }) {
   const on = useContext(Effects),
     el = useRef(null),
     prev = useRef(0),
@@ -103,8 +163,10 @@ export function Count({ n }) {
       if (!on || n == null) prev.current = n || 0
       return
     }
+    node.textContent = fmt(Math.round(prev.current))
     const anim = animate(prev.current, n, {
       duration: 0.42,
+      delay: Math.min(6, index) * 0.045,
       ease,
       onUpdate: (v) => {
         prev.current = v
@@ -112,7 +174,7 @@ export function Count({ n }) {
       },
     })
     return () => anim.stop()
-  }, [n, on, visible])
+  }, [n, on, visible, index])
   return (
     <span ref={el} aria-label={fmt(n)}>
       {fmt(n)}
@@ -163,7 +225,7 @@ export function Rows({ rows, render, reset, empty, limit = 15 }) {
   const [count, more] = useState(limit)
   if (!rows.length) return <Empty reset={reset}>{empty}</Empty>
   return (
-    <>
+    <div className="rowWindow">
       {rows.slice(0, count).map(render)}
       {rows.length > count && (
         <Button className="more" onClick={() => more(count + limit)}>
@@ -171,19 +233,36 @@ export function Rows({ rows, render, reset, empty, limit = 15 }) {
           <ChevronDown />
         </Button>
       )}
-    </>
+    </div>
   )
 }
-export function RiskRow({ row: [address, s], open, selected }) {
+
+export function RiskRow({ row: [address, s], open, selected, index = 0 }) {
+  const list = selected !== undefined
   return (
-    <button className="riskRow" data-level={s.level} onClick={() => open(address)} aria-pressed={selected}>
-      <span className="ipMeta">
-        <code>{address}</code>
+    <button
+      className={'riskRow rowIn ' + (list ? 'pickSource' : 'rankSource')}
+      data-level={s.level}
+      onClick={() => open(address)}
+      aria-pressed={selected}
+      style={{ '--i': Math.min(index, 5) }}
+    >
+      <code>{address}</code>
+      {list ? (
         <Pill level={s.level} />
-      </span>
-      <strong>{fmt(s.score)}</strong>
+      ) : (
+        <>
+          <Pill level={s.level} />
+          <span className="matchNames">{s.attack_types?.join(' · ') || '—'}</span>
+          <span className="riskScale">
+            <Meter n={s.score} level={s.level} label={'Risk for ' + address} index={index} />
+            <strong>
+              <Count n={s.score} index={index} />
+            </strong>
+          </span>
+        </>
+      )}
       <ChevronRight />
-      <Meter n={s.score} label={'Threat score for ' + address} level={s.level} />
     </button>
   )
 }
@@ -215,16 +294,23 @@ export function Modal({ kind, title, close, children }) {
     >
       <M.div
         className="surface"
+        layout={on && kind === 'palette' ? 'size' : false}
         initial={
           on
             ? {
-                opacity: 0.5,
-                x: kind === 'drawer' ? 50 : kind === 'mobileNav' ? -50 : 0,
+                opacity: 0.45,
+                scale: kind === 'palette' ? 0.93 : 0.985,
+                rotateX: kind === 'palette' ? -5 : 0,
+                x: kind === 'drawer' ? 66 : kind === 'mobileNav' ? -66 : 0,
                 y: kind === 'palette' ? -20 : 0,
               }
             : false
         }
-        animate={{ opacity: 1, x: 0, y: 0 }}
+        animate={{ opacity: 1, x: 0, y: 0, scale: 1, rotateX: 0 }}
+        style={{
+          transformPerspective: 980,
+          transformOrigin: kind === 'drawer' ? 'right center' : 'center top',
+        }}
         transition={{ type: 'spring', stiffness: 420, damping: 35 }}
       >
         <div className="modalHead">

@@ -1,19 +1,8 @@
 import { useEffect, useState } from 'react'
 import { motion as M } from 'motion/react'
-import {
-  Database,
-  Download,
-  Eye,
-  FileText,
-  Filter,
-  History,
-  Radio,
-  RefreshCw,
-  RotateCcw,
-  Table2,
-} from 'lucide-react'
+import { Download, Eye, FileText, History, Radio, RefreshCw, RotateCcw, Table2 } from 'lucide-react'
 import { download, fmt, includes } from './report'
-import { Panel, Button, Rows, Empty, SearchBox, Select, Loading } from './ui'
+import { Panel, Button, Depth, Rows, Empty, SearchBox, Select, Loading } from './ui'
 
 export function Reports({ d, prefs }) {
   const [q, set] = useState(''),
@@ -35,7 +24,7 @@ export function Reports({ d, prefs }) {
   return (
     <>
       <Panel
-        title="Current analysis"
+        title="Export analysis"
         icon={FileText}
         action={
           <span className="tag">
@@ -49,24 +38,11 @@ export function Reports({ d, prefs }) {
           <Empty>Choose an analysis source to export a report.</Empty>
         ) : (
           <>
-            <dl className="summary">
-              {[
-                ['Events', r.total_events],
-                ['Unique IPs', r.unique_ips],
-                ['Detections', d.alerts.length],
-                ['Skipped lines', r.skipped_lines],
-              ].map(([label, n]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{fmt(n)}</dd>
-                </div>
-              ))}
-            </dl>
             <div className="exports">
               {['Report JSON', 'Detections CSV'].map((title, i) => {
                 const Icon = i ? Table2 : FileText
                 return (
-                  <button key={title} onClick={() => save(!!i)}>
+                  <Depth as="button" key={title} index={i} onClick={() => save(!!i)}>
                     <Icon />
                     <span>
                       <b>{title}</b>
@@ -77,7 +53,7 @@ export function Reports({ d, prefs }) {
                       </small>
                     </span>
                     <Download />
-                  </button>
+                  </Depth>
                 )
               })}
             </div>
@@ -183,7 +159,7 @@ export function Preferences({ d, prefs, setPrefs, reduced, defaults }) {
         </Button>
       </div>
       <div className="pair settings">
-        <Panel title="Appearance" icon={Eye}>
+        <Panel title="Workspace" icon={Eye}>
           {toggle(
             'motion',
             'Animated workspace',
@@ -192,13 +168,13 @@ export function Preferences({ d, prefs, setPrefs, reduced, defaults }) {
               : 'Page transitions, chart animation and packet flow.',
             reduced,
           )}
-          {toggle('compact', 'Compact layout', 'Reduce spacing between panels and rows.')}
+          {toggle('compact', 'Compact layout', 'Use extra-tight panel and row spacing.')}
+          {toggle('critical', 'Critical first view', 'Start the detection queue with the Critical filter.')}
         </Panel>
-        <Panel title="Monitoring" icon={Radio} index={1}>
+        <Panel title="Monitoring and storage" icon={Radio} index={1}>
           {toggle('poll', 'Refresh health', 'Check the API every 10 seconds in live mode.')}
           <p>Live log · {d.health ? (d.health.live_log_exists ? 'Available' : 'Absent') : 'Unknown'}</p>
           <div className="flow">
-            <code>/ws/live</code>
             <Button
               onClick={async () => {
                 show('Checking…')
@@ -209,12 +185,6 @@ export function Preferences({ d, prefs, setPrefs, reduced, defaults }) {
               Check health
             </Button>
           </div>
-        </Panel>
-        <Panel title="Detections" icon={Filter} index={2}>
-          {toggle('critical', 'Critical first view', 'Start the detection queue with the Critical filter.')}
-          <p>Filters affect the queue only. Detection rules and scoring run on the server.</p>
-        </Panel>
-        <Panel title="Data and storage" icon={Database} index={3}>
           <div className="spread">
             <b>History limit</b>
             <Select
@@ -224,7 +194,7 @@ export function Preferences({ d, prefs, setPrefs, reduced, defaults }) {
               items={[10, 20, 40, 100].map((n) => [n, n + ' runs'])}
             />
           </div>
-          <p>SQLite · Local analysis history</p>
+
           <p>
             Supabase ·{' '}
             {d.health
