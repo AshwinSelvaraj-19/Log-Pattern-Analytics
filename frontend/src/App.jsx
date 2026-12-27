@@ -44,7 +44,6 @@ import {
   Server,
   ChartNoAxesCombined,
   Check,
-  Palette,
   Terminal,
   Filter,
   ArrowRight,
@@ -89,15 +88,8 @@ const navIcons = [
   FileText,
   Settings2,
 ]
-const themes = {
-  carbon: 'Black + Green',
-  pearl: 'Pearl',
-  mint: 'Mint Fresh',
-  sky: 'Sky Corporate',
-  peach: 'Peach Warm',
-}
 const levels = ['Critical', 'High', 'Medium', 'Low']
-const severityColors = ['#ff506e', '#ff894e', '#ffc34b', '#19c9af']
+const severityColors = ['#e01e37', '#f97316', '#f59e0b', '#22c55e']
 const scenarios = [
   ['Normal', Globe, null, '', '/products', 200, 0, 'Routine browsing'],
   ['Brute Force', KeyRound, 'High', 'T1110', '/login', 401, 76, 'Authentication failures'],
@@ -119,18 +111,15 @@ const scenarios = [
 const fmt = (n) => (n == null ? '—' : Number(n).toLocaleString('en-US'))
 const stamp = (n) => (n ? new Date(n).toLocaleTimeString('en-GB', { hour12: false }) : '—')
 const defaults = {
-  theme: 'carbon',
   motion: true,
   compact: false,
   poll: true,
   critical: false,
   limit: 40,
-  entry: true,
 }
 function preferences() {
   try {
     const p = { ...defaults, ...JSON.parse(localStorage.getItem('cybertrace-preferences-v2') || 'null') }
-    if (!Object.hasOwn(themes, p.theme)) p.theme = 'carbon'
     return p
   } catch {
     return defaults
@@ -526,10 +515,10 @@ function Count({ value, motion, opening, skip }) {
 function Metrics({ data: d, motion, opening, skip }) {
   const r = d.report
   const stats = [
-    ['Log events', r?.total_events, Layers, '#6254ec'],
-    ['Unique IPs', r?.unique_ips, Globe, '#058fcf'],
-    ['Detections', r && d.alerts.length, ScanLine, '#e78924'],
-    ['Critical', r && d.alerts.filter((x) => x.severity === 'Critical').length, ShieldAlert, '#ea3a68'],
+    ['Log events', r?.total_events, Layers, '#e01e37'],
+    ['Unique IPs', r?.unique_ips, Globe, '#d4d4d8'],
+    ['Detections', r && d.alerts.length, ScanLine, '#f97316'],
+    ['Critical', r && d.alerts.filter((x) => x.severity === 'Critical').length, ShieldAlert, '#ff2b45'],
   ]
   return (
     <section className="metrics">
@@ -564,7 +553,7 @@ function Metrics({ data: d, motion, opening, skip }) {
 }
 // Chart.js owns the scale, cursor interaction and easing. Value labels follow the
 // actual animated coordinates, so there is no second counter timer to drift.
-function Plot({ rows, kind = 'bar', unit, theme, motion, opening, skip }) {
+function Plot({ rows, kind = 'bar', unit, motion, opening, skip }) {
   const canvas = useRef(null)
   const chartRef = useRef(null)
   const started = useRef(performance.now())
@@ -577,7 +566,7 @@ function Plot({ rows, kind = 'bar', unit, theme, motion, opening, skip }) {
       muted = token('--muted'),
       ink = token('--text')
     const bars = kind === 'bar',
-      dark = theme === 'carbon'
+      dark = true
     const data = JSON.parse(series)
     const labels = data.map(([k]) => k),
       values = data.map(([, n]) => n)
@@ -735,7 +724,7 @@ function Plot({ rows, kind = 'bar', unit, theme, motion, opening, skip }) {
       chartRef.current?.destroy()
       chartRef.current = null
     }
-  }, [series, kind, unit, theme, motion, skip])
+  }, [series, kind, unit, motion, skip])
   const [cursor, setCursor] = useState(-1)
   function point(index) {
     const chart = chartRef.current
@@ -775,18 +764,36 @@ function Plot({ rows, kind = 'bar', unit, theme, motion, opening, skip }) {
     </div>
   )
 }
-function Distribution({ data: d, status = false, visual }) {
+const httpMeta = {
+  200: ['OK', '#22c55e'],
+  201: ['Created', '#22c55e'],
+  204: ['No Content', '#22c55e'],
+  301: ['Moved', '#a1a1aa'],
+  302: ['Found', '#a1a1aa'],
+  400: ['Bad Request', '#f59e0b'],
+  401: ['Unauthorized', '#e01e37'],
+  403: ['Forbidden', '#f59e0b'],
+  404: ['Not Found', '#f97316'],
+  429: ['Too Many Requests', '#f97316'],
+  500: ['Server Error', '#991b1b'],
+  502: ['Bad Gateway', '#991b1b'],
+  503: ['Unavailable', '#991b1b'],
+}
+function Distribution({ data: d, status = false }) {
   const rows = status
-    ? Object.entries(d.report?.status_counts || {})
+    ? Object.entries(d.report?.status_counts || {}).sort((a, b) => Number(a[0]) - Number(b[0]))
     : levels.map((level, i) => [
         level,
         d.alerts.filter((a) => a.severity === level).length,
         severityColors[i],
       ])
   const total = rows.reduce((sum, [, v]) => sum + Number(v), 0)
+  const max = Math.max(1, ...rows.map(([, v]) => Number(v)))
+  let acc = 0
+  const R = 52, C = 2 * Math.PI * R
   return (
     <Card
-      title={status ? 'HTTP status' : 'Severity distribution'}
+      title={status ? 'HTTP status' : 'Detections by severity'}
       icon={status ? Server : ShieldAlert}
       action={
         <span className="tag">
@@ -796,10 +803,61 @@ function Distribution({ data: d, status = false, visual }) {
     >
       {d.busy ? (
         <div className="chartLoading" />
-      ) : rows.length ? (
-        <Plot rows={rows} unit={status ? 'responses' : 'alerts'} {...visual} />
-      ) : (
+      ) : !rows.length ? (
         <Empty>No HTTP codes in this report.</Empty>
+      ) : status ? (
+        <div className="httpGraph" role="img" aria-label={'HTTP status · ' + rows.map(([k, v]) => k + ' ' + fmt(v)).join(', ')}>
+          {rows.map(([code, v]) => {
+            const [meaning, color] = httpMeta[code] || ['Status', '#a1a1aa']
+            const pct = total ? Math.round((100 * Number(v)) / total) : 0
+            return (
+              <div className="httpCol" key={code} title={`HTTP ${code} ${meaning} · ${fmt(v)} · ${pct}%`}>
+                <b>{fmt(v)}</b>
+                <div className="httpTrack">
+                  <i style={{ height: Math.max(3, (100 * Number(v)) / max) + '%', background: color }} />
+                </div>
+                <code>{code}</code>
+                <small>{meaning}</small>
+                <small>{pct}%</small>
+              </div>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="severityRing">
+          <svg viewBox="0 0 140 140" role="img" aria-label={rows.map(([k, v]) => k + ' ' + v).join(', ')}>
+            <circle cx="70" cy="70" r={R} className="ringBase" />
+            {rows.map(([level, v, color]) => {
+              const frac = total ? Number(v) / total : 0
+              const el = (
+                <circle
+                  key={level}
+                  cx="70" cy="70" r={R}
+                  className="ringSeg"
+                  stroke={color}
+                  strokeDasharray={`${Math.max(0, frac * C - 3)} ${C}`}
+                  strokeDashoffset={-acc * C}
+                >
+                  <title>{level}: {v} ({total ? Math.round(frac * 100) : 0}%)</title>
+                </circle>
+              )
+              acc += frac
+              return el
+            })}
+            <text x="70" y="68" className="ringTotal">{fmt(total)}</text>
+            <text x="70" y="86" className="ringSub">detections</text>
+          </svg>
+          <ul className="ringLegend">
+            {rows.map(([level, v, color]) => (
+              <li key={level}>
+                <i style={{ background: color }} />
+                <span>{level}</span>
+                <b>{fmt(v)}</b>
+                <small>{total ? Math.round((100 * Number(v)) / total) : 0}%</small>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </Card>
   )
@@ -840,24 +898,37 @@ function Meter({ value, max, index, tint, description }) {
 
 function Scores({ data: d, open, all = false }) {
   return (
-    <Card title="Top attacker IPs" icon={Fingerprint} action={<span className="tag">Risk / 100</span>}>
-      <div className="scores">
-        {d.scores.slice(0, all ? undefined : 5).map(([ip, s], index) => (
-          <button key={ip} onClick={() => open(ip)}>
-            <code>{ip}</code>
-            <b>
-              <Count value={s.score} motion={d.motion} />
-            </b>
-            <ChevronRight />
-            <Meter
-              index={index}
-              value={s.score}
-              max={100}
-              tint={severityColors[levels.indexOf(s.level)]}
-              description={ip + ' · ' + s.score + '/100 · ' + s.level}
-            />
-          </button>
-        ))}
+    <Card title="Top attacker IPs" icon={Fingerprint} action={<span className="tag">Threat score / 100</span>}>
+      <div className="scores gaugeScores">
+        {d.scores.slice(0, all ? undefined : 5).map(([ip, s]) => {
+          const color = severityColors[Math.max(0, levels.indexOf(s.level))]
+          const R = 30, C = 2 * Math.PI * R
+          return (
+            <button key={ip} onClick={() => open(ip)} title={'Investigate ' + ip}>
+              <span className="gauge">
+                <svg viewBox="0 0 76 76" aria-hidden="true">
+                  <circle cx="38" cy="38" r={R} className="ringBase" />
+                  <circle
+                    cx="38" cy="38" r={R} className="ringSeg" stroke={color}
+                    strokeDasharray={`${(Math.min(100, s.score) / 100) * C} ${C}`}
+                  />
+                </svg>
+                <b>{s.score}</b>
+              </span>
+              <span className="gaugeInfo">
+                <code>{ip}</code>
+                <Pill level={s.level} />
+                <small>{s.attack_types?.join(' · ') || 'Scored source'}</small>
+                <span className="segments" aria-hidden="true">
+                  {Array.from({ length: 20 }, (_, i) => (
+                    <i key={i} style={i < Math.round(s.score / 5) ? { background: color } : undefined} />
+                  ))}
+                </span>
+              </span>
+              <ChevronRight />
+            </button>
+          )
+        })}
         {!d.scores.length && <Empty>No IP risk scores in this report.</Empty>}
       </div>
     </Card>
@@ -910,6 +981,8 @@ function MoreStats({ data: d, open }) {
   )
 }
 function AlertRail({ data: d, inspect, go }) {
+  const rows = d.alerts.slice(0, 8)
+  const max = Math.max(1, ...rows.map((a) => a.count || 0))
   return (
     <Card
       title="Alert feed"
@@ -921,27 +994,28 @@ function AlertRail({ data: d, inspect, go }) {
         </button>
       }
     >
-      <div className="feedList">
-        {d.alerts.slice(0, 40).map((a, i) => (
-          <button key={keyOf(a) + i} onClick={() => inspect(a.ip)}>
-            <span>
-              <Pill level={a.severity} />
-              <time title={a.observed ? 'Observed locally' : 'Latest evidence time'}>
-                {a.time ? stamp(a.time) : 'Untimed'}
-              </time>
-            </span>
-            <strong>{a.attack_type}</strong>
-            <code>
-              {a.ip} · {a.count} {a.count === 1 ? 'hit' : 'hits'}
-            </code>
-            <code className="excerpt" title={a.evidence?.at(-1)}>
-              {a.evidence?.at(-1)?.match(/"([A-Z]+ [^"]+?) HTTP\//)?.[1] ||
-                a.evidence?.at(-1) ||
-                a.mitre}
-            </code>
-          </button>
-        ))}
+      <div className="alertChart">
+        {rows.map((a, i) => {
+          const color = severityColors[Math.max(0, levels.indexOf(a.severity))]
+          return (
+            <button key={keyOf(a) + i} onClick={() => inspect(a.ip)} title={a.evidence?.at(-1) || a.mitre}>
+              <span className="alertHead">
+                <Pill level={a.severity} />
+                <strong>{a.attack_type}</strong>
+                <b style={{ color }}>{fmt(a.count)} {a.count === 1 ? 'hit' : 'hits'}</b>
+              </span>
+              <span className="alertTrack">
+                <i style={{ width: Math.max(2, (100 * (a.count || 0)) / max) + '%', background: color }} />
+              </span>
+              <span className="alertMeta">
+                <code>{a.ip} · {a.mitre}</code>
+                <time>{a.time ? stamp(a.time) : 'Untimed'}</time>
+              </span>
+            </button>
+          )
+        })}
         {!d.alerts.length && <Empty>{d.busy ? 'Checking report…' : 'No alerts in this source.'}</Empty>}
+        {!!rows.length && <div className="alertScale"><span>0</span><span>hits</span><span>{fmt(max)}</span></div>}
       </div>
     </Card>
   )
@@ -1217,49 +1291,8 @@ function Settings({ d, prefs, set, reduced }) {
   )
   return (
     <>
-      <Card
-        title="Workspace theme"
-        icon={Palette}
-        action={
-          <button onClick={() => set(defaults)} className="link">
-            <RotateCcw />
-            Reset
-          </button>
-        }
-      >
-        <div className="themes">
-          {Object.entries(themes).map(([id, name]) => (
-            <button
-              key={id}
-              data-theme={id}
-              aria-pressed={id === prefs.theme}
-              onClick={() => change('theme', id)}
-            >
-              <div className="preview">
-                <div />
-                <span>{fmt(d.report?.total_events)} events</span>
-                <span>{d.alerts.length} alerts</span>
-                <div>
-                  <svg viewBox="0 0 100 24">
-                    <path
-                      d="M1 22L18 12L25 16L46 3L58 15L72 11L85 19L99 5"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      fill="none"
-                    />
-                  </svg>
-                </div>
-              </div>
-              <b>
-                {name}
-                {prefs.theme === id && <Check />}
-              </b>
-            </button>
-          ))}
-        </div>
-      </Card>
       <div className="two">
-        <Card title="Appearance" icon={Eye}>
+        <Card title="Appearance" icon={Eye} action={<button onClick={() => set(defaults)} className="link"><RotateCcw />Reset</button>}>
           {toggle(
             'motion',
             'Animated workspace',
@@ -1268,7 +1301,6 @@ function Settings({ d, prefs, set, reduced }) {
               : 'Camera drift, packet flow and transitions',
             reduced,
           )}
-          {toggle('entry', 'Cinematic opening', 'Play on the next reload.')}
           {toggle('compact', 'Compact layout', 'Tighter tables and panels')}
         </Card>
         <Card title="Monitoring" icon={Radio}>
@@ -1349,14 +1381,13 @@ function Scenarios({ d, play, full = false }) {
     </div>
   )
 }
-function CommandMenu({ close, go, investigate, addresses, changeTheme, upload }) {
+function CommandMenu({ close, go, investigate, addresses, upload }) {
   const modal = useRef(),
     [query, setQuery] = useState(''),
     [index, highlight] = useState(0)
   const items = [
     ...pages.map((name, i) => [name, 'Page', navIcons[i], () => go(i)]),
     ['Upload log', 'Action', Upload, upload],
-    ...Object.entries(themes).map(([id, label]) => [label, 'Theme', Palette, () => changeTheme(id)]),
     ...addresses.map(([ip]) => [ip, 'IP investigation', Fingerprint, () => investigate(ip)]),
   ]
     .filter(([label, group]) => (label + ' ' + group).toLowerCase().includes(query.trim().toLowerCase()))
@@ -1391,12 +1422,12 @@ function CommandMenu({ close, go, investigate, addresses, changeTheme, upload })
           <Search />
           <input
             role="combobox"
-            aria-label="Find a page, theme or IP"
+            aria-label="Find a page or IP"
             aria-controls="commands"
             aria-expanded="true"
             aria-activedescendant={active >= 0 ? 'cmd-' + active : undefined}
             value={query}
-            placeholder="Find a page, theme or IP…"
+            placeholder="Find a page or IP…"
             onChange={(e) => {
               setQuery(e.target.value)
               highlight(0)
@@ -1436,77 +1467,241 @@ function CommandMenu({ close, go, investigate, addresses, changeTheme, upload })
   )
 }
 
-function useMagneticButtons(enabled) {
-  useEffect(() => {
-    if (!enabled || !matchMedia('(hover:hover) and (pointer:fine)').matches) return
-    let current
-    function clear() {
-      if (current) current.style.removeProperty('translate')
-      current = null
-    }
-    function move(e) {
-      const button = e.target.closest(
-        '.primary:not(:disabled), .scenarioStrip .btn:not(:disabled), .commandOpen',
-      )
-      if (button !== current) clear()
-      if (!button) return
-      current = button
-      const box = button.getBoundingClientRect()
-      const offset = (p, origin, size) => Math.max(-2.5, Math.min(2.5, ((p - origin) / size - 0.5) * 5))
-      button.style.translate =
-        offset(e.clientX, box.left, box.width) + 'px ' + offset(e.clientY, box.top, box.height) + 'px'
-    }
-    document.addEventListener('pointermove', move)
-    document.addEventListener('pointerleave', clear)
-    return () => {
-      clear()
-      document.removeEventListener('pointermove', move)
-      document.removeEventListener('pointerleave', clear)
-    }
-  }, [enabled])
-}
 
-function Intro({ skip }) {
+// Layered-triangle CYBER TRACE mark (transparent, no tile/box), recreated as SVG
+// from the approved reference artwork so no binary asset is needed.
+function LogoMark({ size = 34 }) {
   return (
-    <>
-      <div className="intro">
-        <div className="logo">
-          <ShieldCheck />
-        </div>
-        <strong>
-          {[...'CYBER / TRACE'].map((x, i) => (
-            <span key={i} style={{ animationDelay: 140 + i * 34 + 'ms' }}>
-              {x}
-            </span>
-          ))}
-        </strong>
-        <small>Security operations</small>
-      </div>
-      <button className="btn skip" onClick={skip}>
-        Skip intro <ChevronsRight />
-      </button>
-    </>
+    <svg className="logoMark" width={size} height={size} viewBox="0 0 100 92" aria-hidden="true">
+      <g fill="none" stroke="#e01e37" strokeLinejoin="round">
+        <path d="M50 4 L96 86 L78 86 L50 34 L22 86 L4 86 Z" fill="#e01e37" stroke="none" opacity="0.95" />
+        <path d="M50 22 L82 80 L70 80 L50 44 L30 80 L18 80 Z" fill="#0a0a0b" stroke="none" />
+        <path d="M50 34 L72 74 L62 74 L50 52 L38 74 L28 74 Z" fill="#ff2b45" stroke="none" />
+        <path d="M50 50 L62 70 L38 70 Z" fill="#0a0a0b" stroke="none" />
+        <path d="M14 86 H86" strokeWidth="5" />
+        <path d="M30 60 l6 -3 M64 57 l6 3" stroke="#fff" strokeWidth="2.4" opacity="0.75" />
+      </g>
+    </svg>
   )
 }
+
+// Interactive 3D globe: dotted sphere with depth shading, lat/long lines,
+// pulsing red nodes, red arcs and tilted orbit rings with satellites.
+// Drag/touch to rotate; pauses off-screen; static frame for reduced motion.
+function Globe3D({ motion }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const canvas = ref.current
+    const ctx = canvas.getContext('2d')
+    let raf, visible = true, destroyed = false
+    let rot = 0.6, tilt = 0.42, vel = 0.0016, dragging = false, lastX = 0, lastY = 0
+    let parX = 0, parY = 0
+    const pts = []
+    for (let lat = -75; lat <= 75; lat += 7.5)
+      for (let lon = 0; lon < 360; lon += 7.5) {
+        const la = (lat * Math.PI) / 180, lo = (lon * Math.PI) / 180
+        pts.push([Math.cos(la) * Math.cos(lo), Math.sin(la), Math.cos(la) * Math.sin(lo)])
+      }
+    const nodes = [[0.4, 0.5], [2.2, 0.2], [3.6, -0.35], [5.1, 0.65], [1.2, -0.6], [4.4, 0.1]].map(
+      ([lo, la]) => [Math.cos(la) * Math.cos(lo), Math.sin(la), Math.cos(la) * Math.sin(lo)],
+    )
+    function project([x, y, z], R, cx, cy) {
+      const cr = Math.cos(rot), sr = Math.sin(rot)
+      let X = x * cr + z * sr, Z = -x * sr + z * cr, Y = y
+      const ct = Math.cos(tilt), st = Math.sin(tilt)
+      const Y2 = Y * ct - Z * st, Z2 = Y * st + Z * ct
+      return [cx + X * R, cy - Y2 * R, Z2]
+    }
+    function draw(now) {
+      const w = canvas.clientWidth, h = canvas.clientHeight
+      if (!w || !h) return
+      const dpr = Math.min(2, devicePixelRatio || 1)
+      if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, w, h)
+      const R = Math.min(w, h) * 0.36, cx = w / 2 + parX * 10, cy = h / 2 + parY * 8
+      // orbit rings (behind half, then front half via depth split)
+      const rings = [
+        { rx: R * 1.42, ry: R * 0.42, a: -0.32, col: 'rgba(224,30,55,0.85)', sat: 0.00045, ph: 0 },
+        { rx: R * 1.58, ry: R * 0.5, a: 0.24, col: 'rgba(212,212,216,0.4)', sat: -0.00032, ph: 2.4 },
+      ]
+      const ringPt = (r, t) => {
+        const x = Math.cos(t) * r.rx, y = Math.sin(t) * r.ry
+        return [cx + x * Math.cos(r.a) - y * Math.sin(r.a), cy + x * Math.sin(r.a) + y * Math.cos(r.a), Math.sin(t)]
+      }
+      for (const r of rings) {
+        ctx.strokeStyle = r.col; ctx.lineWidth = 1.2; ctx.beginPath()
+        for (let t = Math.PI; t <= Math.PI * 2.01; t += 0.05) {
+          const [x, y] = ringPt(r, t); t === Math.PI ? ctx.moveTo(x, y) : ctx.lineTo(x, y)
+        }
+        ctx.stroke()
+      }
+      // lat/long lines
+      ctx.lineWidth = 0.6
+      for (let lat = -60; lat <= 60; lat += 30) {
+        ctx.strokeStyle = 'rgba(212,212,216,0.16)'; ctx.beginPath()
+        for (let lon = 0; lon <= 360; lon += 6) {
+          const la = (lat * Math.PI) / 180, lo = (lon * Math.PI) / 180
+          const [x, y, z] = project([Math.cos(la) * Math.cos(lo), Math.sin(la), Math.cos(la) * Math.sin(lo)], R, cx, cy)
+          if (z < -0.05) continue
+          lon === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)
+        }
+        ctx.stroke()
+      }
+      // dotted sphere, depth shaded
+      for (const p of pts) {
+        const [x, y, z] = project(p, R, cx, cy)
+        const front = (z + 1) / 2
+        ctx.fillStyle = `rgba(228,228,231,${0.08 + front * 0.62})`
+        ctx.beginPath(); ctx.arc(x, y, 0.7 + front * 1.5, 0, 7); ctx.fill()
+      }
+      // red arcs between nodes
+      ctx.strokeStyle = 'rgba(224,30,55,0.55)'; ctx.lineWidth = 1.1
+      for (let i = 0; i < nodes.length; i++) {
+        const a = project(nodes[i], R, cx, cy), b = project(nodes[(i + 2) % nodes.length], R, cx, cy)
+        if (a[2] < 0 || b[2] < 0) continue
+        ctx.beginPath(); ctx.moveTo(a[0], a[1])
+        ctx.quadraticCurveTo((a[0] + b[0]) / 2, Math.min(a[1], b[1]) - R * 0.35, b[0], b[1]); ctx.stroke()
+      }
+      // pulsing red nodes
+      nodes.forEach((n, i) => {
+        const [x, y, z] = project(n, R, cx, cy)
+        if (z < -0.1) return
+        const pulse = motion ? 1 + 0.45 * Math.sin(now / 480 + i * 1.7) : 1
+        ctx.fillStyle = 'rgba(255,43,69,0.28)'
+        ctx.beginPath(); ctx.arc(x, y, 7 * pulse, 0, 7); ctx.fill()
+        ctx.fillStyle = '#ff2b45'
+        ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill()
+      })
+      for (const r of rings) {
+        ctx.strokeStyle = r.col; ctx.lineWidth = 1.2; ctx.beginPath()
+        for (let t = 0; t <= Math.PI + 0.01; t += 0.05) {
+          const [x, y] = ringPt(r, t); t === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)
+        }
+        ctx.stroke()
+        const t = r.ph + (motion ? now * r.sat : 0)
+        const [sx, sy] = ringPt(r, t)
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx, sy, 2.6, 0, 7); ctx.fill()
+        ctx.fillStyle = '#e01e37'; ctx.beginPath(); ctx.arc(sx, sy, 1.5, 0, 7); ctx.fill()
+      }
+    }
+    function frame(now) {
+      if (destroyed) return
+      if (visible && !document.hidden) {
+        if (motion && !dragging) { rot += vel; vel += (0.0016 - vel) * 0.02 }
+        draw(now)
+      }
+      raf = requestAnimationFrame(frame)
+    }
+    raf = requestAnimationFrame(frame)
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting })
+    io.observe(canvas)
+    const down = (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.setPointerCapture?.(e.pointerId) }
+    const move = (e) => {
+      const rect = canvas.getBoundingClientRect()
+      parX = ((e.clientX - rect.left) / rect.width - 0.5) * 2
+      parY = ((e.clientY - rect.top) / rect.height - 0.5) * 2
+      if (!dragging) return
+      rot += (e.clientX - lastX) * 0.008
+      tilt = Math.max(-0.2, Math.min(1.1, tilt + (e.clientY - lastY) * 0.005))
+      vel = (e.clientX - lastX) * 0.0006
+      lastX = e.clientX; lastY = e.clientY
+      if (!motion) draw(performance.now())
+    }
+    const up = () => { dragging = false }
+    canvas.addEventListener('pointerdown', down)
+    canvas.addEventListener('pointermove', move)
+    canvas.addEventListener('pointerup', up)
+    canvas.addEventListener('pointercancel', up)
+    return () => {
+      destroyed = true; cancelAnimationFrame(raf); io.disconnect()
+      canvas.removeEventListener('pointerdown', down)
+      canvas.removeEventListener('pointermove', move)
+      canvas.removeEventListener('pointerup', up)
+      canvas.removeEventListener('pointercancel', up)
+    }
+  }, [motion])
+  return <canvas ref={ref} className="globe3d" aria-label="Interactive 3D globe. Drag to rotate." role="img" />
+}
+
+function Hero({ d, go, motion }) {
+  return (
+    <section className="hero">
+      <div className="heroLeft">
+        <span className="heroLabel">AI LOG SECURITY</span>
+        <h2>See every attack pattern in your logs.</h2>
+        <ul className="heroChecks">
+          <li><Check /> Brute force, SQL injection &amp; XSS detection</li>
+          <li><Check /> Threat score for every source IP</li>
+          <li><Check /> MITRE ATT&amp;CK mapping with evidence</li>
+        </ul>
+      </div>
+      <Globe3D motion={motion} />
+      <div className="heroRight">
+        <p>
+          CYBER TRACE reads web and auth logs, scores risky IPs from 0–100 and shows the
+          evidence — detection only, it never blocks traffic.
+        </p>
+        <div className="actions">
+          <button className="btn primary" onClick={() => go(2)}>View detections</button>
+          <button className="btn outline" onClick={() => go(1)}>Live monitor</button>
+        </div>
+        <small>{d.scenario ? 'Simulation · ' + d.scenario.name : d.mode === 'live' ? 'Live WebSocket' : 'Sample log'} · {d.state}</small>
+      </div>
+    </section>
+  )
+}
+function TrustStrip({ d }) {
+  const stats = [
+    [fmt(d.report?.total_events), 'log events analysed'],
+    [fmt(d.report?.unique_ips), 'unique source IPs'],
+    [fmt(d.report ? d.alerts.length : null), 'detections found'],
+    [fmt(d.report ? d.alerts.filter((a) => a.severity === 'Critical').length : null), 'critical alerts'],
+  ]
+  return (
+    <section className="trustStrip">
+      <h2>Trusted signals from your own logs</h2>
+      <div>
+        {stats.map(([v, label]) => (
+          <span key={label}><b>{v}</b><small>{label}</small></span>
+        ))}
+      </div>
+    </section>
+  )
+}
+function Flowchart() {
+  const steps = ['Attack traffic', 'Demo website', 'access.log + auth.log', 'Analyzer + threat score', 'Dashboard + report']
+  return (
+    <Card title="How it works" icon={Activity}>
+      <ol className="flowchart">
+        {steps.map((step, i) => (
+          <li key={step}>
+            <span className="flowBox"><b>{i + 1}</b>{step}</span>
+            {i < steps.length - 1 && <ArrowRight className="flowArrow" aria-hidden="true" />}
+          </li>
+        ))}
+      </ol>
+    </Card>
+  )
+}
+
 export default function App() {
   const [prefs, setPrefs] = useState(preferences),
     reduced = useMotion(),
     motion = prefs.motion && !reduced
-  const [opening, setOpening] = useState(() => motion && prefs.entry),
-    [skipped, skip] = useState(false)
+  const opening = false,
+    skipped = true
   const [page, setPage] = useState(0),
     [menu, setMenu] = useState(false),
     [focus, setFocus] = useState(null),
     [drawer, setDrawer] = useState(''),
     [ip, setIP] = useState('')
   const [commands, setCommands] = useState(false)
-  useMagneticButtons(motion)
-  const visual = { motion, theme: prefs.theme, opening, skip: skipped }
+  const visual = { motion, opening, skip: skipped }
   useEffect(() => {
     const key = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        if (opening) jump()
         setMenu(false)
         setCommands((v) => !v)
       }
@@ -1514,14 +1709,6 @@ export default function App() {
     document.addEventListener('keydown', key)
     return () => document.removeEventListener('keydown', key)
   }, [opening])
-  useEffect(() => {
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute(
-        'content',
-        getComputedStyle(document.querySelector('.workspace')).getPropertyValue('--base').trim(),
-      )
-  }, [prefs.theme])
   const file = useRef(),
     dialog = useRef()
   const d = { ...useAnalyzer(prefs), motion },
@@ -1533,21 +1720,8 @@ export default function App() {
     } catch {}
   }, [prefs])
   useEffect(() => {
-    if (!opening) return
-    const id = setTimeout(() => setOpening(false), 2200)
-    return () => clearTimeout(id)
-  }, [opening])
-  useEffect(() => {
-    if (!motion) setOpening(false)
-  }, [motion])
-  function jump() {
-    skip(true)
-    setOpening(false)
-  }
-  useEffect(() => {
     const fn = (e) => {
       if (e.key === 'Escape' && !document.querySelector('dialog[open]')) {
-        if (document.querySelector('.intro')) jump()
         setDrawer('')
         setMenu(false)
         setFocus(null)
@@ -1567,7 +1741,6 @@ export default function App() {
     setMenu(false)
     setDrawer('')
     setFocus(null)
-    setOpening(false)
     window.scrollTo(0, 0)
   }
   function investigate(address) {
@@ -1598,7 +1771,7 @@ export default function App() {
     <NetworkScene
       {...{
         motion,
-        dark: prefs.theme === 'carbon',
+        dark: true,
         focus,
         setFocus,
         scenario: demo,
@@ -1648,30 +1821,25 @@ export default function App() {
   return (
     <div
       className="workspace"
-      data-theme={prefs.theme}
       data-motion={motion}
       data-compact={prefs.compact}
     >
-      {opening && motion && <Intro skip={jump} />}
       {commands && (
         <CommandMenu
           close={() => setCommands(false)}
           addresses={d.scores}
           go={go}
           investigate={investigate}
-          changeTheme={(theme) => setPrefs((p) => ({ ...p, theme }))}
           upload={() => file.current.click()}
         />
       )}
-      <div className={'shell ' + (opening ? 'enter' : '')} inert={opening ? '' : undefined}>
+      <div className="shell">
         {menu && (
           <button className="veil" aria-label="Close navigation" onClick={() => setMenu(false)} />
         )}
         <aside className={'sidebar panel ' + (menu ? 'open' : '')}>
           <div className="brand">
-            <div className="logo">
-              <ShieldCheck />
-            </div>
+            <LogoMark />
             <b>
               CYBER <span>TRACE</span>
             </b>
@@ -1701,11 +1869,6 @@ export default function App() {
             })}
           </nav>
           <div className="sideBottom">
-            <button className="themeQuick" onClick={() => go(7)}>
-              <span />
-              {themes[prefs.theme]}
-              <ChevronRight />
-            </button>
             <div className="health">
               <i className={'status ' + (d.health ? 'green' : '')} />
               <div>
@@ -1717,7 +1880,7 @@ export default function App() {
           </div>
         </aside>
         <main>
-          <header>
+          <header className="topbar">
             <button className="square mobile" onClick={() => setMenu(true)} aria-label="Open navigation">
               <Menu />
             </button>
@@ -1837,20 +2000,25 @@ export default function App() {
             </div>
           )}
           <div className="stack content" key={page}>
-            {[0, 1, 5].includes(page) && (
+            {[1, 5].includes(page) && (
               <Metrics data={d} motion={motion} opening={opening} skip={skipped} />
             )}
             {page === 0 && (
               <>
-                {graph}
+                <Hero d={d} go={go} motion={motion} />
+                <TrustStrip d={d} />
+                <Metrics data={d} motion={motion} opening={opening} skip={skipped} />
+                <Flowchart />
                 <div className="analytics">
-                  <Timeline visual={visual} data={d} />
                   <Distribution visual={visual} data={d} />
+                  <Distribution visual={visual} data={d} status />
                 </div>
                 <div className="two">
-                  <Scores data={d} open={investigate} />
                   <AlertRail data={d} inspect={inspect} go={go} />
+                  <Scores data={d} open={investigate} />
                 </div>
+                {graph}
+                <Timeline visual={visual} data={d} />
               </>
             )}
             {page === 1 && (
@@ -1917,7 +2085,7 @@ export default function App() {
           </div>
           <footer>
             <span>
-              <ShieldCheck />
+              <LogoMark size={18} />
               CYBER TRACE · Mini-SIEM
             </span>
             <span>Lab model · Illustrative packet flow</span>
