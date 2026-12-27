@@ -1651,12 +1651,56 @@ function Hero({ d, go, motion }) {
     </section>
   )
 }
-function Landing({ enter, motion }) {
+function Landing({ enter, motion, d }) {
+  const cursorRef = useRef(null), ringRef = useRef(null), glowRef = useRef(null)
+  useEffect(() => {
+    if (matchMedia('(pointer: coarse)').matches) return
+    let x = innerWidth / 2, y = innerHeight / 2, rx = x, ry = y, raf
+    const move = (e) => {
+      x = e.clientX; y = e.clientY
+      const hot = e.target.closest('button, a, canvas, [role="button"]')
+      ringRef.current?.classList.toggle('hot', !!hot)
+      if (cursorRef.current) cursorRef.current.style.transform = `translate(${x}px,${y}px)`
+      if (glowRef.current) glowRef.current.style.transform = `translate(${x - 260}px,${y - 260}px)`
+    }
+    const loop = () => {
+      rx += (x - rx) * 0.16; ry += (y - ry) * 0.16
+      if (ringRef.current) ringRef.current.style.transform = `translate(${rx}px,${ry}px)`
+      raf = requestAnimationFrame(loop)
+    }
+    addEventListener('pointermove', move); raf = requestAnimationFrame(loop)
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('in')), { threshold: 0.18 })
+    document.querySelectorAll('.reveal').forEach((el) => io.observe(el))
+    return () => { removeEventListener('pointermove', move); cancelAnimationFrame(raf); io.disconnect() }
+  }, [])
+  const stats = [
+    [d?.report?.total_events ?? 33, 'log events analysed'],
+    [d?.report?.unique_ips ?? 5, 'unique source IPs'],
+    [d?.alerts?.length ?? 7, 'detections found'],
+    ['0–100', 'threat score per IP'],
+  ]
+  const detects = [
+    ['Brute force', 'Repeated failed logins from one IP, scored by speed and volume.'],
+    ['SQL injection', 'Database attack payloads hidden in URLs and search fields.'],
+    ['Cross-site scripting', 'Script injection attempts in requests, decoded before matching.'],
+    ['Directory traversal', 'Path escapes like ../../ trying to read files outside the site.'],
+    ['Sensitive-file probing', 'Scans for .env, config, backup and admin paths.'],
+    ['Scanner & flooding', 'Known scanner tools and request floods, capped in the local lab.'],
+  ]
+  const steps = [
+    ['Website writes logs', 'Demo site in Docker records every request in access.log.'],
+    ['Analyzer watches live', 'Parser normalises each line and runs detection rules.'],
+    ['IP gets a threat score', 'Correlation + MITRE ATT&CK mapping, evidence attached.'],
+    ['Dashboard + report', 'Alerts, charts, investigation and JSON/CSV export.'],
+  ]
   return (
     <div className="landing">
+      <div className="cursorGlow" ref={glowRef} aria-hidden="true" />
+      <div className="cursorDot" ref={cursorRef} aria-hidden="true" />
+      <div className="cursorRing" ref={ringRef} aria-hidden="true" />
       <header className="landingTop">
         <span className="landingBrand"><LogoMark /> CYBER <span>TRACE</span></span>
-        <button className="btn outline" onClick={() => enter(0)}>Open dashboard <ArrowRight /></button>
+        <button className="btn outline magnet" onClick={() => enter(0)}>Open dashboard <ArrowRight /></button>
       </header>
       <section className="landingHero">
         <div className="landingLeft">
@@ -1672,11 +1716,35 @@ function Landing({ enter, motion }) {
         <div className="landingRight">
           <p>CYBER TRACE reads website logs, finds attack patterns, gives each attacker IP a threat score, and shows everything in one simple dashboard.</p>
           <div className="landingActions">
-            <button className="btn primary" onClick={() => enter(2)}>View detections <ArrowRight /></button>
-            <button className="btn outline" onClick={() => enter(1)}>Live monitor <ArrowRight /></button>
+            <button className="btn primary magnet" onClick={() => enter(2)}>View detections <ArrowRight /></button>
+            <button className="btn outline magnet" onClick={() => enter(1)}>Live monitor <ArrowRight /></button>
           </div>
+          <small className="landingHint">Drag the globe · Scroll for details</small>
         </div>
       </section>
+      <section className="landingStats reveal">
+        {stats.map(([v, label]) => <span key={label}><b>{v}</b><small>{label}</small></span>)}
+      </section>
+      <section className="landingSection reveal">
+        <span className="heroLabel">WHAT IT DETECTS</span>
+        <h2>Attack patterns, caught from plain log lines.</h2>
+        <div className="landingCards">
+          {detects.map(([t, body]) => <article key={t}><h3>{t}</h3><p>{body}</p></article>)}
+        </div>
+      </section>
+      <section className="landingSection reveal">
+        <span className="heroLabel">HOW IT WORKS</span>
+        <h2>From raw log to evidence in four steps.</h2>
+        <ol className="landingSteps">
+          {steps.map(([t, body], i) => <li key={t}><b>{i + 1}</b><div><h3>{t}</h3><p>{body}</p></div></li>)}
+        </ol>
+        <p className="landingNote">Detection only — CYBER TRACE shows evidence and the recommended fix, it never blocks traffic blindly. Attack simulation runs in the local Docker lab only.</p>
+        <button className="btn primary magnet landingCta" onClick={() => enter(0)}>Enter CYBER TRACE <ArrowRight /></button>
+      </section>
+      <footer className="landingFoot">
+        <span><LogoMark size={18} /> CYBER TRACE · Mini-SIEM</span>
+        <span>FastAPI · React · Three.js · SQLite</span>
+      </footer>
     </div>
   )
 }
@@ -1850,7 +1918,7 @@ export default function App() {
     </div>
   )
   if (!entered)
-    return <Landing motion={motion} enter={(n) => { setEntered(true); go(n) }} />
+    return <Landing motion={motion} d={d} enter={(n) => { setEntered(true); go(n) }} />
   return (
     <div
       className="workspace"
