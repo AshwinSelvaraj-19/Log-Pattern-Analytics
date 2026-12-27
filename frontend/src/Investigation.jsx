@@ -86,15 +86,11 @@ export function Detections({ d, route, inspect, prefs }) {
     filter('')
   }
   return (
-    <>
+    <div className="analysisGrid">
       <Panel
         title="Detection queue"
         icon={ShieldAlert}
-        action={
-          <span className="tag">
-            {fmt(rows.length)} of {fmt(d.alerts.length)}
-          </span>
-        }
+        action={q || level ? <span className="tag">{fmt(rows.length)} matching</span> : null}
       >
         <div className="tools">
           <SearchBox value={q} set={query} label="Search IP, rule, technique or evidence" />
@@ -111,25 +107,25 @@ export function Detections({ d, route, inspect, prefs }) {
             ]}
           />
         </div>
-        <div className="findings">
-          <LimitedList
-            key={q + level}
-            rows={rows}
-            active={filtersActive(q, level)}
-            reset={() => apply()}
-            empty="No rules matched this report."
-            render={(a, i) => <Finding key={eventId(a)} a={a} inspect={inspect} index={i} />}
-          />
-        </div>
+
+        <LimitedList
+          key={q + level}
+          rows={rows}
+          active={filtersActive(q, level)}
+          reset={() => apply()}
+          empty="No rules matched this report."
+          render={(a, i) => <Finding key={eventId(a)} a={a} inspect={inspect} index={i} />}
+        />
       </Panel>
       <TechniqueCharts
         d={d}
         filter={(text) => {
           apply(text)
+          document.querySelector('.tools input')?.focus({ preventScroll: true })
           window.scrollTo(0, 0)
         }}
       />
-    </>
+    </div>
   )
 }
 function LogLine({ row, inspect, index }) {
@@ -157,7 +153,17 @@ function LogLine({ row, inspect, index }) {
           <small key={type}>{type}</small>
         ))}
       </div>
-      <pre>{row.text}</pre>
+      {parts ? (
+        <details className="rawLog">
+          <summary>
+            <code>{parts[2]}</code>
+            <ChevronRight />
+          </summary>
+          <pre>{row.text}</pre>
+        </details>
+      ) : (
+        <pre>{row.text}</pre>
+      )}
     </article>
   )
 }
@@ -175,9 +181,16 @@ export function Dossier({ d, ip, go, full = false }) {
             <Fingerprint />
             {ip}
           </h2>
-          {score && <Pill level={score.level} />}
+          {score &&
+            (full ? (
+              <span className="dossierScore" data-level={score.level}>
+                Risk <b>{fmt(score.score)}</b> / 100
+              </span>
+            ) : (
+              <Pill level={score.level} />
+            ))}
         </div>
-        {score ? (
+        {!full && score ? (
           <>
             <div className="spread">
               <span>Threat score</span>
@@ -189,7 +202,7 @@ export function Dossier({ d, ip, go, full = false }) {
             <Meter n={score.score} label="Threat score" level={score.level} />
           </>
         ) : (
-          <p>There is no current score for this address.</p>
+          !score && <p>There is no current score for this address.</p>
         )}
         <div className="flow">
           {!full && (
@@ -209,12 +222,7 @@ export function Dossier({ d, ip, go, full = false }) {
           />
         </Panel>
       )}
-      <Panel
-        title="Source evidence"
-        icon={ScrollText}
-        action={<span className="tag">{fmt(logs.length)} records</span>}
-        index={2}
-      >
+      <Panel title="Source evidence" icon={ScrollText} index={2}>
         {full && <SearchBox value={q} set={query} label="Search this source" />}
         <Rows
           key={ip + q}
@@ -238,11 +246,7 @@ export function Investigation({ d, route, go }) {
   const current = rows.find(([ip]) => ip === chosen)?.[0] || rows[0]?.[0]
   return (
     <div className="investigate">
-      <Panel
-        title="Scored addresses"
-        icon={Fingerprint}
-        action={<span className="tag">{fmt(rows.length)}</span>}
-      >
+      <Panel title="Scored addresses" icon={Fingerprint}>
         <div className="tools">
           <SearchBox value={q} set={query} label="Search IP or rule" />
           <Select label="Risk level" value={level} set={filter} items={severityOptions} />
@@ -266,8 +270,9 @@ export function Investigation({ d, route, go }) {
             filter('')
           }}
           empty="No addresses have threat scores."
-          render={(row) => (
+          render={(row, index) => (
             <RiskRow
+              index={index}
               key={row[0]}
               row={row}
               selected={current === row[0]}
@@ -286,7 +291,7 @@ export function Investigation({ d, route, go }) {
     </div>
   )
 }
-export function Explorer({ d, route, inspect, go }) {
+export function Explorer({ d, route, inspect }) {
   const [q, query] = useState(route.q || ''),
     [rule, filter] = useState(''),
     [sort, order] = useState('desc')
@@ -314,13 +319,12 @@ export function Explorer({ d, route, inspect, go }) {
     document.querySelector('.tools')?.scrollIntoView({ block: 'center' })
   }
   return (
-    <>
-      <LogCharts d={d} filter={apply} />
+    <div className="analysisGrid">
       <Panel
         title={d.scenario ? 'Simulated events' : 'Evidence records'}
         icon={FileSearch}
         index={2}
-        action={<Link onClick={() => go(6)}>Run history</Link>}
+        action={<span className="tag">{fmt(rows.length)} matching</span>}
       >
         <p className="note">
           {d.scenario
@@ -341,7 +345,7 @@ export function Explorer({ d, route, inspect, go }) {
             set={order}
           />
         </div>
-        <small>{fmt(rows.length)} matching records</small>
+
         <LimitedList
           key={q + rule}
           rows={rows}
@@ -353,6 +357,7 @@ export function Explorer({ d, route, inspect, go }) {
           )}
         />
       </Panel>
-    </>
+      <LogCharts d={d} filter={apply} />
+    </div>
   )
 }

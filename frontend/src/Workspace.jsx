@@ -21,7 +21,7 @@ import {
   X,
 } from 'lucide-react'
 import { Button, Effects, Empty, Loading, Modal } from './ui'
-import { pages, fmt, sourceName, stamp, includes } from './report'
+import { pages, sourceName, stamp, includes } from './report'
 import { Overview } from './Insights'
 import { Dossier, Detections, Investigation, Explorer } from './Investigation'
 import { Reports, Preferences } from './Management'
@@ -58,7 +58,11 @@ function Sidebar({ LogoMark, d, page, go, home, mobile = false }) {
               {[0, 2, 5].includes(i) && (
                 <div className="overline">{i === 0 ? 'Monitor' : i === 2 ? 'Investigate' : 'Workspace'}</div>
               )}
-              <button onClick={() => go(i)} aria-current={page === i ? 'page' : undefined}>
+              <M.button
+                whileTap={d.motion ? { scale: 0.97 } : undefined}
+                onClick={() => go(i)}
+                aria-current={page === i ? 'page' : undefined}
+              >
                 {page === i && (
                   <M.span
                     className="activeTab"
@@ -66,10 +70,17 @@ function Sidebar({ LogoMark, d, page, go, home, mobile = false }) {
                     transition={{ type: 'spring', stiffness: 480, damping: 37 }}
                   />
                 )}
-                <Icon />
+                <M.span
+                  className="navGlyph"
+                  animate={
+                    d.motion && page === i ? { y: [0, -3, 1, 0], scale: [1, 1.1, 1] } : { y: 0, scale: 1 }
+                  }
+                  transition={{ duration: d.motion ? 0.36 : 0 }}
+                >
+                  <Icon />
+                </M.span>
                 {title}
-                {i === 2 && !!d.alerts.length && <small>{fmt(d.alerts.length)}</small>}
-              </button>
+              </M.button>
             </div>
           )
         })}
@@ -87,7 +98,6 @@ function Sidebar({ LogoMark, d, page, go, home, mobile = false }) {
               <i className={'led ' + (d.health ? 'ok' : d.health === false ? 'bad' : '')} />
               {d.health ? 'API online' : d.health === false ? 'API offline' : 'Checking API'}
             </b>
-            <small>FastAPI · SQLite</small>
           </span>
           <ChevronRight />
         </button>
@@ -169,11 +179,12 @@ function Palette({ d, go, upload, close }) {
     </Modal>
   )
 }
-function Sources({ d, select, upload, menu, search }) {
+function Sources({ LogoMark, d, select, upload, menu, search }) {
   return (
     <div className="toolBar">
       <div className="barInner">
         <Button className="iconOnly navToggle" aria-label="Open navigation" onClick={menu}>
+          <LogoMark size={23} />
           <Menu />
         </Button>
         <button className="globalQuery" onClick={search} aria-label="Quick search">
@@ -183,6 +194,13 @@ function Sources({ d, select, upload, menu, search }) {
         </button>
         <div className="sourceSwitch" aria-label="Analysis source" role="group">
           <button aria-pressed={d.mode === 'sample'} onClick={() => select('sample')}>
+            {d.mode === 'sample' && (
+              <M.span
+                className="tabBed"
+                layoutId={d.motion ? 'source' : undefined}
+                transition={{ type: 'spring', stiffness: 430, damping: 33 }}
+              />
+            )}
             <Database />
             Sample
           </button>
@@ -191,6 +209,13 @@ function Sources({ d, select, upload, menu, search }) {
             onClick={() => select('live')}
             title="Connect to the live log"
           >
+            {d.mode === 'live' && (
+              <M.span
+                className="tabBed"
+                layoutId={d.motion ? 'source' : undefined}
+                transition={{ type: 'spring', stiffness: 430, damping: 33 }}
+              />
+            )}
             <Radio />
             Live
           </button>
@@ -256,8 +281,17 @@ export default function Workspace({ d, prefs, setPrefs, entry, home, LogoMark, .
   }, [!!overlay])
   const live = d.mode === 'live',
     demo = !!d.scenario
+  // Pause decorative loops off screen without interrupting sockets or API state.
+  useEffect(() => {
+    if (!d.motion) return
+    const io = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) target.classList.toggle('asleep', !isIntersecting)
+    })
+    document.querySelectorAll('.soc .logo3d,.soc .context').forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [d.motion])
   const ready = !d.busy && !!d.report
-  const status = d.pause ? 'Paused' : d.state
+  const status = d.pause ? 'Paused' : demo ? 'Running' : d.state
   const side = { LogoMark, d, page, go, home }
   const common = { ...settings, d, prefs, setPrefs, route, page, go, inspect, select, upload }
   const transport = (demo || live) && page !== 1 && !(demo && page === 5)
@@ -285,14 +319,25 @@ export default function Workspace({ d, prefs, setPrefs, entry, home, LogoMark, .
               }}
             />
             <Sources
-              {...{ d, select, upload }}
+              {...{ d, select, upload, LogoMark }}
               search={() => modal({ kind: 'palette' })}
               menu={() => modal({ kind: 'mobile' })}
             />
             <main ref={main} tabIndex={-1}>
               <div className="pageTitle">
                 <div>
-                  <h1>{title}</h1>
+                  <h1 key={page}>
+                    {title.split(' ').map((word, i) => (
+                      <M.span
+                        key={word}
+                        initial={d.motion ? { opacity: 0.3, rotateX: -38, y: 5 } : false}
+                        animate={{ opacity: 1, rotateX: 0, y: 0 }}
+                        transition={{ duration: d.motion ? 0.29 : 0, delay: d.motion ? i * 0.03 : 0 }}
+                      >
+                        {word}{' '}
+                      </M.span>
+                    ))}
+                  </h1>
                   <div className="context">
                     <i
                       className={
@@ -307,7 +352,9 @@ export default function Workspace({ d, prefs, setPrefs, entry, home, LogoMark, .
                       }
                     />
                     <span>{sourceName(d)}</span>
-                    <span>{status}</span>
+                    <span className="stateBadge" key={status}>
+                      {status}
+                    </span>
                     {!!d.updated && (
                       <time title={new Date(d.updated).toLocaleString()}>Updated {stamp(d.updated)}</time>
                     )}
