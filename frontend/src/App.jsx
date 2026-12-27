@@ -1705,7 +1705,8 @@ function Landing({ enter, motion, d }) {
       <section className="landingHero">
         <div className="landingLeft">
           <span className="heroLabel">AI LOG SECURITY</span>
-          <h1>Detect attacks<br />hiding<br />in your <span>logs.</span></h1>
+          <h1><span className="line">Detect attacks</span><span className="line">hiding in your</span><span className="line accent">logs.</span></h1>
+          <p className="landingSub">A mini-SIEM for your own website — live log watching, evidence-backed detections and a clear threat score for every attacker IP.</p>
           <ul className="landingChecks">
             <li><Check /> Log analysis</li>
             <li><Check /> Threat scoring</li>
@@ -2106,10 +2107,7 @@ export default function App() {
             )}
             {page === 0 && (
               <>
-                <Hero d={d} go={go} motion={motion} />
-                <TrustStrip d={d} />
                 <Metrics data={d} motion={motion} opening={opening} skip={skipped} />
-                <Flowchart />
                 <div className="analytics">
                   <Distribution visual={visual} data={d} />
                   <Distribution visual={visual} data={d} status />
@@ -2138,10 +2136,6 @@ export default function App() {
             )}
             {page === 2 && (
               <>
-                <div className="two">
-                  <Distribution data={d} visual={visual} />
-                  <Distribution data={d} visual={visual} status />
-                </div>
                 <Incidents d={d} initial={prefs.critical} open={investigate} />
                 <MoreStats data={d} open={investigate} />
               </>
@@ -2176,10 +2170,6 @@ export default function App() {
             {page === 6 && (
               <>
                 <Reports d={d} />
-                <div className="two">
-                  <Distribution data={d} visual={visual} />
-                  <Distribution data={d} visual={visual} status />
-                </div>
               </>
             )}
             {page === 7 && <Settings {...{ d, prefs, set: setPrefs, reduced }} />}
