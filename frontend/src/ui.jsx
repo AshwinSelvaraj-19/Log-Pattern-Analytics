@@ -61,7 +61,19 @@ export function Segments({ label, items, value, set }) {
   return (
     <div className="segments" role="group" aria-label={label}>
       {items.map((name, i) => (
-        <button key={name} aria-pressed={i === value} onClick={() => set(i)}>
+        <button
+          key={name}
+          type="button"
+          aria-pressed={i === value}
+          onClick={() => set(i)}
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+            e.preventDefault()
+            const next = (i + (e.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length
+            set(next)
+            e.currentTarget.parentElement?.children[next]?.focus()
+          }}
+        >
           {i === value && (
             <M.span
               className="tabBed"
@@ -249,7 +261,12 @@ export function RiskRow({ row: [address, s], open, selected, index = 0 }) {
     >
       <code>{address}</code>
       {list ? (
-        <Pill level={s.level} />
+        <>
+          <Pill level={s.level} />
+          <strong className="pickScore">
+            <Count n={s.score} index={index} />
+          </strong>
+        </>
       ) : (
         <>
           <Pill level={s.level} />
@@ -263,6 +280,7 @@ export function RiskRow({ row: [address, s], open, selected, index = 0 }) {
         </>
       )}
       <ChevronRight />
+      {list && <Meter n={s.score} level={s.level} label={'Risk for ' + address} index={index} />}
     </button>
   )
 }

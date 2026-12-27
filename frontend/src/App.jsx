@@ -17,6 +17,7 @@ import {
   Waves,
 } from 'lucide-react'
 import { LazyMotion, domAnimation, m, useMotionValue, useSpring } from 'motion/react'
+import { logoSrc } from './logo.js'
 
 const Workspace = lazy(() => import('./Workspace.jsx'))
 
@@ -383,57 +384,14 @@ function useAnalyzer(prefs) {
   }
 }
 
-// Fully animated 3D CYBER TRACE mark: the approved layered-triangle artwork
-// extruded into stacked SVG planes (translateZ depth) inside a CSS 3D scene —
-// continuous tilt/rotation, orbiting ring + satellite, glow pulse and a shine
-// sweep. Transform/opacity only; reduced-motion and motion-off freeze it into
-// an attractive static mark (see styles.css).
+// Fully animated 3D CYBER TRACE mark: supplied red tech-triangle logo
+// (black background removed, see logo.js) extruded into stacked image planes
+// (translateZ depth) inside a CSS 3D scene — continuous tilt/rotation,
+// orbiting ring + satellite, glow pulse and a shine sweep. Transform/opacity
+// only; reduced-motion and motion-off freeze it (see styles.css).
 function LogoMark({ size = 34 }) {
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
-  const face = (cls, front) => (
-    <svg className={`logo3dFace ${cls}`} viewBox="0 0 100 92" aria-hidden="true" focusable="false">
-      {front && (
-        <defs>
-          <linearGradient id={`lg${uid}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#ff5c70" />
-            <stop offset="0.45" stopColor="#f5223d" />
-            <stop offset="1" stopColor="#a30d24" />
-          </linearGradient>
-          <linearGradient id={`ls${uid}`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#fff" stopOpacity="0" />
-            <stop offset="0.5" stopColor="#fff" stopOpacity="0.85" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0" />
-          </linearGradient>
-          <clipPath id={`lc${uid}`}>
-            <path d="M50 4 L96 86 L78 86 L50 34 L22 86 L4 86 Z" />
-          </clipPath>
-        </defs>
-      )}
-      <g strokeLinejoin="round">
-        <path
-          d="M50 4 L96 86 L78 86 L50 34 L22 86 L4 86 Z"
-          fill={front ? `url(#lg${uid})` : '#5c0716'}
-        />
-        <path d="M50 22 L82 80 L70 80 L50 44 L30 80 L18 80 Z" fill="#0a0a0b" />
-        <path d="M50 34 L72 74 L62 74 L50 52 L38 74 L28 74 Z" fill={front ? '#ff2b45' : '#7d0a1e'} />
-        <path d="M50 50 L62 70 L38 70 Z" fill="#0a0a0b" />
-        <path
-          d="M14 86 H86"
-          fill="none"
-          stroke={front ? '#ff344c' : '#5c0716'}
-          strokeWidth="5"
-        />
-        {front && (
-          <>
-            <path d="M30 60 l6 -3 M64 57 l6 3" stroke="#fff" strokeWidth="2.4" opacity="0.8" fill="none" />
-            <path d="M50 4 L22 86" stroke="#ffb3bc" strokeWidth="2" opacity="0.55" fill="none" />
-            <g clipPath={`url(#lc${uid})`}>
-              <rect className="logo3dShine" x="-70" y="-10" width="42" height="112" fill={`url(#ls${uid})`} />
-            </g>
-          </>
-        )}
-      </g>
-    </svg>
+  const face = (cls) => (
+    <img className={`logo3dFace ${cls}`} src={logoSrc} alt="" aria-hidden="true" draggable="false" />
   )
   return (
     <span className="logo3d" style={{ width: size, height: size }} aria-hidden="true">
@@ -442,9 +400,12 @@ function LogoMark({ size = 34 }) {
         <span className="logo3dSat" />
       </span>
       <span className="logo3dCore">
-        {face('logo3dBack', false)}
-        {face('logo3dMid', false)}
-        {face('logo3dFront', true)}
+        {face('logo3dBack')}
+        {face('logo3dMid')}
+        {face('logo3dFront')}
+        <span className="logo3dShineWrap">
+          <span className="logo3dShine" />
+        </span>
       </span>
     </span>
   )

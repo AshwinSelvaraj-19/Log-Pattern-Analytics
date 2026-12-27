@@ -861,30 +861,21 @@
 .ranks code {
   overflow-wrap: anywhere;
 }
-.heat {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(124px, 100%), 1fr));
-  gap: 10px;
-}
-.heat button {
-  display: grid;
-  text-align: left;
+.mitreName {
+  display: flex;
+  align-items: baseline;
   gap: 8px;
-  align-content: start;
-  padding: 14px;
-  border-radius: 10px;
-  background: color-mix(in srgb, #ef2344 var(--heat), #15151d);
-  border: 1px solid #ff536b42;
+  min-width: 0;
 }
-.heat button:hover {
-  border-color: var(--accent);
+.mitreName code {
+  flex: none;
+  color: #ff8b99;
+  font: 600 12px var(--mono);
 }
-.heat button code,
-.heat small {
-  color: #f1cbd1;
-}
-.heat strong {
-  font: 640 25px var(--display);
+.mitreName span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 @container (max-width: 460px) {
   .feedRow {
@@ -2276,5 +2267,107 @@
   .soc .panelHead,
   .soc .identity .spread {
     row-gap: 8px;
+  }
+}
+
+/* IP Investigation alignment: picker rows share one grid (IP · level · score
+   · chevron, meter full-width below); tools form an even 2-column grid;
+   dossier panels align to the picker column top. */
+.investigate {
+  align-items: start;
+}
+.investigate > .panel,
+.investigate > #dossier {
+  min-width: 0;
+  width: 100%;
+}
+.investigate .tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.investigate .tools .query {
+  grid-column: 1 / -1;
+  flex-basis: auto;
+}
+.investigate .tools .picker {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+.pickSource {
+  grid-template-columns: minmax(0, 1fr) auto 34px 16px;
+  row-gap: 9px;
+  align-items: center;
+}
+.pickSource code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pickScore {
+  font: 650 15px var(--mono);
+  color: var(--tone);
+  text-align: right;
+}
+.pickSource .meter {
+  grid-column: 1 / -1;
+  height: 5px;
+}
+#dossier .stack {
+  gap: var(--gap);
+}
+#dossier .identity .spread {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+#dossier .identity h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#dossier .dossierScore {
+  flex: none;
+  white-space: nowrap;
+}
+#dossier .finding summary {
+  grid-template-columns: 85px minmax(0, 1fr) auto 18px;
+}
+@media (max-width: 850px) {
+  .investigate .tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #dossier .finding summary {
+    grid-template-columns: auto minmax(0, 1fr) auto 18px;
+    gap: 9px;
+  }
+}
+@media (max-width: 420px) {
+  .investigate .tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pickSource {
+    grid-template-columns: minmax(0, 1fr) auto 30px 14px;
+    gap: 7px;
+  }
+}
+.riskRow .pickScore {
+  font: 650 16px var(--mono);
+  white-space: nowrap;
+}
+.pickSource {
+  grid-template-columns: minmax(0, 1fr) auto 42px 16px;
+}
+#dossier .finding summary b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .pickSource {
+    grid-template-columns: minmax(0, 1fr) auto 38px 14px;
   }
 }
