@@ -945,7 +945,6 @@
 .riskRow[aria-pressed='true'] {
   background: #ff3a550d;
   box-shadow: inset 3px 0 #ff3956;
-  padding-inline: 12px 6px;
 }
 .meter {
   display: block;
@@ -1893,7 +1892,8 @@
   }
 }
 .soc[data-motion='false'] *,
-.soc[data-motion='false'] *::before {
+.soc[data-motion='false'] *::before,
+.soc[data-motion='false'] *::after {
   animation: none !important;
   transition: none !important;
 }
