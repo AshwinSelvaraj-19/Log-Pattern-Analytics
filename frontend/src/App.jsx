@@ -1494,7 +1494,7 @@ function Globe3D({ motion }) {
     const canvas = ref.current
     const ctx = canvas.getContext('2d')
     let raf, visible = true, destroyed = false
-    let rot = 0.6, tilt = 0.42, vel = 0.0016, dragging = false, lastX = 0, lastY = 0
+    let rot = 0.6, tilt = 0.42, vel = 0.007, dragging = false, lastX = 0, lastY = 0
     let parX = 0, parY = 0
     const pts = []
     for (let lat = -75; lat <= 75; lat += 7.5)
@@ -1522,8 +1522,8 @@ function Globe3D({ motion }) {
       const R = Math.min(w, h) * 0.36, cx = w / 2 + parX * 10, cy = h / 2 + parY * 8
       // orbit rings (behind half, then front half via depth split)
       const rings = [
-        { rx: R * 1.42, ry: R * 0.42, a: -0.32, col: 'rgba(224,30,55,0.85)', sat: 0.00045, ph: 0 },
-        { rx: R * 1.58, ry: R * 0.5, a: 0.24, col: 'rgba(212,212,216,0.4)', sat: -0.00032, ph: 2.4 },
+        { rx: R * 1.42, ry: R * 0.42, a: -0.32, col: 'rgba(224,30,55,0.85)', sat: 0.0016, ph: 0 },
+        { rx: R * 1.58, ry: R * 0.5, a: 0.24, col: 'rgba(212,212,216,0.4)', sat: -0.0011, ph: 2.4 },
       ]
       const ringPt = (r, t) => {
         const x = Math.cos(t) * r.rx, y = Math.sin(t) * r.ry
@@ -1588,7 +1588,7 @@ function Globe3D({ motion }) {
     function frame(now) {
       if (destroyed) return
       if (visible && !document.hidden) {
-        if (motion && !dragging) { rot += vel; vel += (0.0016 - vel) * 0.02 }
+        if (motion && !dragging) { rot += vel; vel += (0.007 - vel) * 0.02 }
         draw(now)
       }
       raf = requestAnimationFrame(frame)
@@ -1668,7 +1668,7 @@ function Landing({ enter, motion }) {
             <li><Check /> MITRE ATT&amp;CK mapping</li>
           </ul>
         </div>
-        <Globe3D motion={motion} />
+        <Globe3D motion />
         <div className="landingRight">
           <p>CYBER TRACE reads website logs, finds attack patterns, gives each attacker IP a threat score, and shows everything in one simple dashboard.</p>
           <div className="landingActions">
