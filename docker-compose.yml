@@ -4,6 +4,7 @@
 # Dashboard:  http://localhost:3000
 # Demo site:  http://localhost:8080   (login admin / demo1234)
 # Backend API docs: http://localhost:8000/docs
+# Attack Simulator website: http://localhost:3001 (local demo site only)
 #
 # Simulate attacks (local lab only):
 #   docker compose --profile tools run --rm simulator brute
@@ -55,6 +56,23 @@ services:
     networks:
       labnet:
         ipv4_address: 172.28.0.30
+
+  simulator-web:
+    build:
+      context: .
+      dockerfile: simulator-web/Dockerfile
+    container_name: loglab-simulator-web
+    ports:
+      - "3001:3001"
+    environment:
+      # Fixed target: the local demo site inside Docker. The web page has
+      # no URL field and the server ignores any target sent by a client.
+      DEMO_URL: http://demo-site
+    depends_on:
+      - demo-site
+    networks:
+      labnet:
+        ipv4_address: 172.28.0.60
 
   simulator:
     build: ./simulator
