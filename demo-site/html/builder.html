@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>README Builder</title>
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    <link rel="stylesheet" href="css/themes.css">
+    <link rel="stylesheet" href="css/builder.css">
+    <!-- Loaded in <head>, not deferred: ThemeProvider.init() applies the saved
+         theme before the first paint, so a reload never flashes the default
+         palette. It only touches document.documentElement, and the switcher
+         itself is mounted later on DOMContentLoaded. -->
+    <script src="js/themes.js?v=rose-default"></script>
+</head>
+<body>
+    <div class="page-bg" aria-hidden="true"></div>
+
+    <div class="builder-app">
+        <header class="builder-header">
+            <a href="landing.html" class="header-logo">
+                <span class="logo-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="16 18 22 12 16 6"/>
+                        <polyline points="8 6 2 12 8 18"/>
+                    </svg>
+                </span>
+                <span class="logo-text">README&nbsp;Generator</span>
+            </a>
+            <div class="header-actions">
+                <div id="theme-mount"></div>
+                <span class="auth-user" id="auth-user" hidden></span>
+                <button class="btn btn-ghost" id="logout-btn" type="button">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    Logout
+                </button>
+                <button class="btn btn-ghost" id="save-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+                    Save
+                </button>
+                <button class="btn btn-danger" id="reset-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    Reset
+                </button>
+                <button class="btn btn-primary" id="generate-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                    Generate README
+                </button>
+            </div>
+        </header>
+
+        <div class="builder-layout">
+            <nav class="builder-sidebar" id="sidebar">
+                <div class="sidebar-caption">Sections</div>
+                <div class="sidebar-items">
+                    <button class="sidebar-item" data-section="hero">
+                        <span class="section-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                        </span>
+                        <span>Hero Banner</span>
+                    </button>
+                    <button class="sidebar-item active" data-section="profile">
+                        <span class="section-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 00-4-4H9a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        </span>
+                        <span>Profile</span>
+                    </button>
+                    <button class="sidebar-item" data-section="about">
+                        <span class="section-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+                        </span>
+                        <span>About Me</span>
+                    </button>
+                    <button class="sidebar-item" data-section="social">
+                        <span class="section-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                        </span>
+                        <span>Social Links</span>
+                    </button>
+                    <button class="sidebar-item" data-section="tech">
+                        <span class="section-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                        </span>
+                        <span>Tech Stack</span>
+                    </button>
+                    <button class="sidebar-item" data-section="github">
+                        <span class="section-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                        </span>
+                        <span>GitHub Stats</span>
+                    </button>
+                    <button class="sidebar-item" data-section="education">
+                        <span class="section-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                        </span>
+                        <span>Education</span>
+                    </button>
+                    <button class="sidebar-item" data-section="experience">
+                        <span class="section-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+                        </span>
+                        <span>Experience</span>
+                    </button>
+                    <button class="sidebar-item" data-section="achievements">
+                        <span class="section-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+                        </span>
+                        <span>Achievements</span>
+                    </button>
+                    <div class="sidebar-divider"></div>
+                    <button class="sidebar-item" data-section="preview">
+                        <span class="section-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </span>
+                        <span>Preview</span>
+                    </button>
+                </div>
+            </nav>
+
+            <button class="sidebar-toggle" id="sidebar-toggle" aria-label="Toggle sidebar">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+            </button>
+
+            <main class="builder-main">
+                <div class="mobile-tabs" id="mobile-tabs"></div>
+
+                <div class="tab-content">
+                    <section class="builder-section" id="section-hero">
+                        <div class="section-header">
+                            <h2>Hero Banner</h2>
+                            <p>A full-width animated 1600&nbsp;&times;&nbsp;400 GIF across the very top of your README. No URL to find or paste &mdash; pick one of 22 domains or hit Shuffle.</p>
+                        </div>
+                        <div class="banner-filter" id="banner-filter"></div>
+                        <div class="banner-pick">
+                            <div class="banner-frame" id="banner-frame">
+                                <img id="hero-banner" src="assets/banner-fallback.gif" alt="Selected hero banner">
+                            </div>
+                            <div class="banner-meta">
+                                <div class="banner-actions">
+                                    <button type="button" class="btn btn-ghost banner-shuffle" id="banner-shuffle">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                                        <span>Shuffle</span>
+                                    </button>
+                                    <label class="banner-variant-label" for="banner-variant">Color Style</label>
+                                    <select id="banner-variant" class="banner-variant" aria-label="Hero banner colour style"></select>
+                                    <span class="banner-size" id="banner-size"></span>
+                                </div>
+                                <p class="banner-caption" id="banner-caption"></p>
+                                <span class="field-hint">1210 locally rendered GIFs: 22 IT domains &times; 5 designs &times; 11 colour styles. Every style is a real file re-rendered with its own accent &mdash; never a filter &mdash; and Shuffle picks a new domain, design <em>and</em> colour style each time.</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="builder-section active" id="section-profile">
+                        <div class="section-header">
+                            <h2>Profile</h2>
+                            <p>Basic information shown at the top of your README.</p>
+                        </div>
+                        <div class="demo-bar">
+                            <div class="demo-bar-text">
+                                <strong>Want to see it in action?</strong>
+                                <span>Fill every field below with realistic sample data.</span>
+                            </div>
+                            <button class="btn demo-btn" id="demo-btn" type="button">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4L12 3z"/></svg>
+                                <span>Load Demo Data</span>
+                            </button>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="github-username">GitHub Username <span class="required">*</span></label>
+                                <div class="gh-load-row">
+                                    <input type="text" id="github-username" placeholder="e.g. johndoe" autocomplete="off">
+                                    <button type="button" class="btn btn-primary gh-load-btn" id="gh-load-btn">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/><path d="M16 11l2 2 4-4"/></svg>
+                                        <span>Load GitHub Profile</span>
+                                    </button>
+                                </div>
+                                <span class="field-hint">Used for GitHub stats and profile card.</span>
+                                <p class="gh-load-status" id="gh-load-status" role="status" aria-live="polite"></p>
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-name">Name</label>
+                                <input type="text" id="profile-name" placeholder="e.g. John Doe">
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-title">Title</label>
+                                <input type="text" id="profile-title" placeholder="e.g. Full-Stack Developer">
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-location">Location</label>
+                                <input type="text" id="profile-location" placeholder="e.g. Bengaluru, India">
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-work">Currently Working On</label>
+                                <input type="text" id="profile-work" placeholder="e.g. An open-source project">
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-portfolio">Portfolio URL</label>
+                                <input type="url" id="profile-portfolio" placeholder="https://yourportfolio.com">
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="builder-section" id="section-about">
+                        <div class="section-header">
+                            <h2>About Me</h2>
+                            <p>Describe yourself and what you're looking for.</p>
+                        </div>
+
+                        <div class="about-intro">
+                            <div class="about-avatar">
+                                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 00-4-4H9a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                <img id="about-avatar-img" class="about-avatar-img" alt="" hidden>
+                            </div>
+                            <div class="about-id">
+                                <h3 id="about-intro-name">Your Name</h3>
+                                <p id="about-intro-title">Your Title</p>
+                            </div>
+                        </div>
+
+                        <div class="highlight-grid">
+                            <div class="highlight-card">
+                                <span class="hc-icon">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-6-6 6 6 0 00-6 6c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                                </span>
+                                <div>
+                                    <label>Currently Learning</label>
+                                    <p id="hc-learning">&mdash;</p>
+                                </div>
+                            </div>
+                            <div class="highlight-card">
+                                <span class="hc-icon">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                                </span>
+                                <div>
+                                    <label>Currently Working On</label>
+                                    <p id="hc-working">&mdash;</p>
+                                </div>
+                            </div>
+                            <div class="highlight-card">
+                                <span class="hc-icon">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </span>
+                                <div>
+                                    <label>Looking For</label>
+                                    <p id="hc-looking">&mdash;</p>
+                                </div>
+                            </div>
+                            <div class="highlight-card">
+                                <span class="hc-icon">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+                                </span>
+                                <div>
+                                    <label>Interests</label>
+                                    <p id="hc-interest">&mdash;</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-group full-width">
+                                <label for="about-bio">Bio</label>
+                                <textarea id="about-bio" rows="3" placeholder="Tell visitors a little about yourself..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="about-learning">Currently Learning</label>
+                                <input type="text" id="about-learning" placeholder="e.g. Machine Learning">
+                            </div>
+                            <div class="form-group">
+                                <label for="about-working">Currently Working On</label>
+                                <input type="text" id="about-working" placeholder="e.g. A weather app">
+                            </div>
+                            <div class="form-group">
+                                <label for="about-looking">Looking For</label>
+                                <input type="text" id="about-looking" placeholder="e.g. Open-source collaborations">
+                            </div>
+                            <div class="form-group">
+                                <label for="about-interests">Interests</label>
+                                <input type="text" id="about-interests" placeholder="e.g. AI, Cloud Computing, Web Dev">
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="builder-section" id="section-social">
+                        <div class="section-header">
+                            <h2>Social Links</h2>
+                            <p>Add your social profiles. These render as badges.</p>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="social-github"><span class="platform-icon" style="color:#c9d1d9">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                                </span>GitHub Username</label>
+                                <input type="text" id="social-github" placeholder="e.g. johndoe">
+                            </div>
+                            <div class="form-group">
+                                <label for="social-linkedin"><span class="platform-icon" style="color:#0a66c2">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                                </span>LinkedIn Username / URL</label>
+                                <input type="text" id="social-linkedin" placeholder="e.g. johndoe or full URL">
+                            </div>
+                            <div class="form-group">
+                                <label for="social-twitter"><span class="platform-icon" style="color:#1d9bf0">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                                </span>Twitter / X Username / URL</label>
+                                <input type="text" id="social-twitter" placeholder="e.g. @johndoe">
+                            </div>
+                            <div class="form-group">
+                                <label for="social-instagram"><span class="platform-icon" style="color:#e4405f">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                                </span>Instagram Username / URL</label>
+                                <input type="text" id="social-instagram" placeholder="e.g. johndoe">
+                            </div>
+                            <div class="form-group">
+                                <label for="social-discord"><span class="platform-icon" style="color:#5865f2">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>
+                                </span>Discord Username</label>
+                                <input type="text" id="social-discord" placeholder="e.g. john_doe">
+                            </div>
+                            <div class="form-group">
+                                <label for="social-leetcode"><span class="platform-icon" style="color:#ffa116">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M13.483 0a1.374 1.374 0 0 0-.961.438L7.116 6.226l-3.854 4.126a5.266 5.266 0 0 0-1.209 2.104 5.35 5.35 0 0 0-.125.513 5.527 5.527 0 0 0 .062 2.362 5.83 5.83 0 0 0 .349 1.017 5.938 5.938 0 0 0 1.271 1.818l4.277 4.193.039.038c2.248 2.165 5.852 2.133 8.063-.074l2.396-2.392c.54-.54.54-1.414.003-1.955a1.378 1.378 0 0 0-1.951-.003l-2.396 2.392a3.021 3.021 0 0 1-4.205.038l-.02-.019-4.276-4.193c-.652-.64-.972-1.469-.948-2.263a2.68 2.68 0 0 1 .066-.523 2.545 2.545 0 0 1 .619-1.164L9.13 8.114c1.058-1.134 3.204-1.27 4.43-.278l3.501 2.831c.593.48 1.461.387 1.94-.207a1.384 1.384 0 0 0-.207-1.943l-3.5-2.831c-.8-.647-1.766-1.045-2.774-1.202l2.015-2.158A1.384 1.384 0 0 0 13.483 0zm-2.866 12.815a1.38 1.38 0 0 0-1.38 1.382 1.38 1.38 0 0 0 1.38 1.382H20.79a1.38 1.38 0 0 0 1.38-1.382 1.38 1.38 0 0 0-1.38-1.382z"/></svg>
+                                </span>LeetCode Username / URL</label>
+                                <input type="text" id="social-leetcode" placeholder="e.g. johndoe or full URL">
+                            </div>
+                            <div class="form-group">
+                                <label for="social-youtube"><span class="platform-icon" style="color:#ff0000">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M21.582 6.186a2.506 2.506 0 00-1.768-1.768C18.254 4 12 4 12 4s-6.254 0-7.814.418a2.506 2.506 0 00-1.768 1.768C2 7.746 2 12 2 12s0 4.254.418 5.814a2.506 2.506 0 001.768 1.768C5.746 20 12 20 12 20s6.254 0 7.814-.418a2.506 2.506 0 001.768-1.768C22 16.254 22 12 22 12s0-4.254-.582-5.814zM10 15.464V8.536L15.5 12 10 15.464z"/></svg>
+                                </span>YouTube Handle</label>
+                                <input type="text" id="social-youtube" placeholder="e.g. johndoe">
+                            </div>
+                            <div class="form-group">
+                                <label for="social-email"><span class="platform-icon" style="color:#ea4335">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/></svg>
+                                </span>Email</label>
+                                <input type="email" id="social-email" placeholder="john@example.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="social-portfolio"><span class="platform-icon" style="color:#3b82f6">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+                                </span>Portfolio URL</label>
+                                <input type="url" id="social-portfolio" placeholder="https://yourportfolio.com">
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="builder-section" id="section-tech">
+                        <div class="section-header">
+                            <h2>Tech Stack</h2>
+                            <p>Search, select, and organize your technologies.</p>
+                        </div>
+                        <div class="tech-filter">
+                            <button class="chip active" data-category="all">All</button>
+                            <button class="chip" data-category="Languages">Languages</button>
+                            <button class="chip" data-category="Frontend">Frontend</button>
+                            <button class="chip" data-category="Backend">Backend</button>
+                            <button class="chip" data-category="Database">Database</button>
+                            <button class="chip" data-category="Cloud">Cloud</button>
+                            <button class="chip" data-category="DevOps">DevOps</button>
+                            <button class="chip" data-category="Tools">Tools</button>
+                            <button class="chip" data-category="Data Analytics">Data Analytics</button>
+                            <button class="chip" data-category="AI &amp; ML">AI &amp; ML</button>
+                            <button class="chip" data-category="Data Engineering">Data Engineering</button>
+                            <button class="chip" data-category="Mobile">Mobile</button>
+                            <button class="chip" data-category="Security">Security</button>
+                            <button class="chip" data-category="Testing">Testing</button>
+                            <button class="chip" data-category="Development">Development</button>
+                            <button class="chip" data-category="Professional">Professional</button>
+                        </div>
+                        <div class="tech-search">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+                            <input type="text" id="tech-search" placeholder="Search any technology or skill...">
+                        </div>
+                        <div class="tech-groups" id="tech-groups"></div>
+                        <div class="tech-selected">
+                            <h3>Selected Technologies</h3>
+                            <div class="tech-selected-list" id="tech-selected-list">
+                                <p class="empty-state">No technologies selected yet.</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="builder-section" id="section-github">
+                        <div class="section-header">
+                            <h2>GitHub Stats</h2>
+                            <p>Choose which GitHub widgets to include in your README.</p>
+                        </div>
+                        <div class="widget-warning" id="widget-warning" hidden>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            <span id="widget-warning-text"></span>
+                        </div>
+                        <div class="toggle-list">
+                            <div class="toggle-item">
+                                <span class="gh-card-icon">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                                </span>
+                                <div class="toggle-text">
+                                    <h3>GitHub Stats</h3>
+                                    <p>Cards showing your repositories, followers, and contributions.</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="gh-stats" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="toggle-item">
+                                <span class="gh-card-icon">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                                </span>
+                                <div class="toggle-text">
+                                    <h3>Top Languages</h3>
+                                    <p>Shows your most-used programming languages.</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="gh-languages" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="toggle-item">
+                                <span class="gh-card-icon">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0011 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 11-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 002.5 2.5z"/></svg>
+                                </span>
+                                <div class="toggle-text">
+                                    <h3>Contribution Streak</h3>
+                                    <p>Your daily contribution streak card.</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="gh-streak" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="toggle-item">
+                                <span class="gh-card-icon">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+                                </span>
+                                <div class="toggle-text">
+                                    <h3>GitHub Trophies</h3>
+                                    <p>Achievement badges for your profile.</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="gh-trophies">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="toggle-item">
+                                <span class="gh-card-icon">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </span>
+                                <div class="toggle-text">
+                                    <h3>Profile Views</h3>
+                                    <p>A profile visit counter badge.</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="gh-views">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="toggle-item">
+                                <span class="gh-card-icon">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                                </span>
+                                <div class="toggle-text">
+                                    <h3>Contribution Graph</h3>
+                                    <p>An interactive contribution activity graph.</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="gh-graph">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="widget-themes" id="widget-themes"
+                             aria-label="Per-widget theme settings">
+                            <div class="wt-intro">
+                                <h3>Theme each widget</h3>
+                                <p>Every widget shares one theme system: pick a
+                                preset or Custom, then tune background, text,
+                                title, border and accent. Changes hit the live
+                                preview instantly and travel with the exported
+                                Markdown.</p>
+                            </div>
+                        </div>
+                        <div class="info-box">
+                            <strong>Note:</strong> All GitHub widgets load real data directly from GitHub's public APIs using your username. No metrics are generated or faked.
+                        </div>
+                    </section>
+
+                    <section class="builder-section" id="section-education">
+                        <div class="section-header">
+                            <h2>Education</h2>
+                            <p>Add your educational background.</p>
+                        </div>
+                        <div class="repeatable-items" id="education-list">
+                            <p class="empty-state">No education entries. Click "Add Education" to get started.</p>
+                        </div>
+                        <button class="btn btn-outline add-item-btn" id="add-education-btn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                            Add Education
+                        </button>
+                    </section>
+
+                    <section class="builder-section" id="section-experience">
+                        <div class="section-header">
+                            <h2>Experience</h2>
+                            <p>Add your work experience.</p>
+                        </div>
+                        <div class="repeatable-items" id="experience-list">
+                            <p class="empty-state">No experience entries. Click "Add Experience" to get started.</p>
+                        </div>
+                        <button class="btn btn-outline add-item-btn" id="add-experience-btn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                            Add Experience
+                        </button>
+                    </section>
+
+                    <section class="builder-section" id="section-achievements">
+                        <div class="section-header">
+                            <h2>Achievements</h2>
+                            <p>Highlight your key accomplishments.</p>
+                        </div>
+                        <div class="repeatable-items" id="achievements-list">
+                            <p class="empty-state">No achievements added. Click "Add Achievement" to get started.</p>
+                        </div>
+                        <button class="btn btn-outline add-item-btn" id="add-achievement-btn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                            Add Achievement
+                        </button>
+                    </section>
+
+                    <section class="builder-section" id="section-preview">
+                        <div class="section-header">
+                            <h2>Preview &amp; Generate</h2>
+                            <p>Review the output and generate your README.</p>
+                        </div>
+                        <div class="preview-tabs">
+                            <button class="preview-tab active" data-tab="preview">PREVIEW</button>
+                            <button class="preview-tab" data-tab="markdown">MARKDOWN</button>
+                        </div>
+                        <div class="preview-content" id="preview-content">
+                            <div class="preview-loading" id="preview-loading">
+                                <div class="spinner"></div>
+                                <p>Generating preview...</p>
+                            </div>
+                            <div class="markdown-body rt-surface" id="markdown-preview"></div>
+                        </div>
+                        <div class="preview-content hidden" id="markdown-content">
+                            <textarea id="markdown-output" class="markdown-output" readonly spellcheck="false"></textarea>
+                        </div>
+                        <div class="preview-actions">
+                            <button class="btn btn-primary" id="copy-btn">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                                Copy Markdown
+                            </button>
+                            <button class="btn btn-primary" id="download-btn">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                                Download README.md
+                            </button>
+                            <button class="btn btn-ghost" id="edit-btn">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                Edit
+                            </button>
+                            <button class="btn btn-ghost" id="preview-reset-btn">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                                Reset
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            </main>
+
+            <aside class="builder-preview-panel" id="preview-panel">
+                <div class="preview-panel-header">
+                    <h3>Live Preview</h3>
+                    <span class="live-dot"></span>
+                </div>
+                <div class="preview-panel-body">
+                    <div class="markdown-body rt-surface" id="live-preview"></div>
+                    <div class="preview-panel-empty" id="preview-empty">
+                        <p>Your README will appear here as you build it.</p>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <div id="confirm-modal" class="modal-overlay hidden">
+        <div class="modal">
+            <h3>Reset all data?</h3>
+            <p>This will clear all sections and cannot be undone.</p>
+            <div class="modal-actions">
+                <button class="btn btn-ghost" id="modal-cancel">Cancel</button>
+                <button class="btn btn-danger" id="modal-confirm">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/widget-themes.js"></script>
+    <script src="js/readme-render.js"></script>
+    <script src="js/markdown.js"></script>
+    <script src="js/banner-data.js"></script>
+    <script src="js/github-profile.js"></script>
+    <script src="js/tech-library.js"></script>
+    <script src="js/supabase-config.js"></script>
+<script src="js/auth.js"></script>
+    <script src="js/auth-guard.js"></script>
+    <script src="js/builder.js"></script>
+</body>
+</html>
