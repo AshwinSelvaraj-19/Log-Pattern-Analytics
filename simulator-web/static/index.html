@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Attack Simulator — CYBER TRACE Lab</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- ============================== LANDING PAGE ============================== -->
+<div id="landingView">
+  <section class="hero" id="top">
+    <div class="hero-word" aria-hidden="true">ATTACKER</div>
+
+    <header class="landing-nav">
+      <canvas id="particleText" aria-label="ATTACK SIMULATOR"></canvas>
+      <nav class="landing-links">
+        <a href="http://localhost:3000" target="_blank" rel="noopener">CYBER TRACE LAB</a>
+        <a href="#how">HOW IT WORKS</a>
+      </nav>
+    </header>
+
+    <div id="robotWrap" title="Tap the robot">
+      <button id="robotBubble" class="robot-bubble bubble-hi" type="button">Hi!</button>
+      <svg id="robotSvg" viewBox="0 0 420 560" role="img" aria-label="Red robot">
+        <defs>
+          <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#d81f38"/>
+            <stop offset="1" stop-color="#9d0b23"/>
+          </linearGradient>
+          <linearGradient id="beamWhite" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffffff" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="beamRed" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ff4059" stop-opacity=".6"/>
+            <stop offset="1" stop-color="#ff4059" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+
+        <!-- legs (curved) -->
+        <g id="legL">
+          <path d="M188 384 C176 420 170 446 162 476" fill="none" stroke="#b30d27" stroke-width="17" stroke-linecap="round"/>
+          <ellipse cx="152" cy="486" rx="27" ry="10" fill="#7d0a1e"/>
+        </g>
+        <g id="legR">
+          <path d="M232 384 C244 420 250 446 258 476" fill="none" stroke="#b30d27" stroke-width="17" stroke-linecap="round"/>
+          <ellipse cx="268" cy="486" rx="27" ry="10" fill="#7d0a1e"/>
+        </g>
+
+        <!-- arms: hands down normally; right arm waves when tapped -->
+        <g id="armL">
+          <path d="M168 318 C122 340 104 378 110 422" fill="none" stroke="#c8102e" stroke-width="17" stroke-linecap="round"/>
+          <circle cx="110" cy="430" r="16" fill="#8f0a20"/>
+        </g>
+        <g id="armR">
+          <path d="M252 318 C298 340 316 378 310 422" fill="none" stroke="#c8102e" stroke-width="17" stroke-linecap="round"/>
+          <circle cx="310" cy="430" r="16" fill="#8f0a20"/>
+        </g>
+
+        <!-- small single body -->
+        <g id="robotBody">
+          <rect x="164" y="288" width="92" height="104" rx="30" fill="url(#bodyGrad)"/>
+          <rect x="186" y="314" width="48" height="38" rx="11" fill="#0a0a0d"/>
+          <circle cx="210" cy="333" r="7" fill="#ff4059"/>
+        </g>
+
+        <!-- head group turns slightly toward the mouse -->
+        <g id="robotHead">
+          <!-- soft lamp light cones from the eyes -->
+          <g class="beam beam-white" id="beamL"><polygon points="158,206 104,348 198,348" fill="url(#beamWhite)"/></g>
+          <g class="beam beam-white" id="beamR"><polygon points="262,206 222,348 316,348" fill="url(#beamWhite)"/></g>
+          <g class="beam beam-red" id="beamLR"><polygon points="158,206 104,348 198,348" fill="url(#beamRed)"/></g>
+          <g class="beam beam-red" id="beamRR"><polygon points="262,206 222,348 316,348" fill="url(#beamRed)"/></g>
+
+          <ellipse cx="210" cy="192" rx="120" ry="106" fill="url(#bodyGrad)"/>
+          <ellipse cx="210" cy="198" rx="90" ry="78" fill="#060608"/>
+
+          <!-- normal eyes: white boxes -->
+          <g class="eyes-normal" id="eyesNormal">
+            <rect x="139" y="176" width="38" height="28" rx="7" fill="#ffffff"/>
+            <rect x="243" y="176" width="38" height="28" rx="7" fill="#ffffff"/>
+          </g>
+          <!-- attack eyes: red lines -->
+          <g class="eyes-attack" id="eyesAttack">
+            <rect x="134" y="190" width="46" height="7" rx="3.5" fill="#ff4059" transform="rotate(-9 157 193)"/>
+            <rect x="240" y="190" width="46" height="7" rx="3.5" fill="#ff4059" transform="rotate(9 263 193)"/>
+          </g>
+          <path d="M190 240 Q210 248 230 240" fill="none" stroke="#3d3d46" stroke-width="4" stroke-linecap="round"/>
+        </g>
+      </svg>
+      <div class="robot-hint">tap the robot</div>
+    </div>
+
+    <div class="hero-bottom">
+      <p class="hero-cta-text">Ready to attack</p>
+      <button class="hero-open-btn" id="openDashboardBtn" type="button">Open simulator</button>
+    </div>
+  </section>
+
+  <section class="landing-section" id="how">
+    <h2>How it works</h2>
+    <div class="flowchart">
+      <div class="flow-box"><span class="flow-num">1</span><strong>Attack Simulator</strong><p>You press Run on a scenario on this website (port 3001).</p></div>
+      <div class="flow-arrow">➜</div>
+      <div class="flow-box"><span class="flow-num">2</span><strong>Demo Website</strong><p>The local practice website (port 8080) receives the hits — wrong passwords, bad URLs, scans.</p></div>
+      <div class="flow-arrow">➜</div>
+      <div class="flow-box"><span class="flow-num">3</span><strong>CYBER TRACE</strong><p>It reads the demo site's log diary and shows the alert on the dashboard Live Monitor (port 3000).</p></div>
+    </div>
+  </section>
+
+  <section class="landing-section" id="scenarios">
+    <h2>Scenarios</h2>
+    <div class="landing-cards">
+      <div class="mini-card"><strong>Normal User</strong><span>6 hits · Safe</span><p>Good visitor behaviour. No alert expected.</p></div>
+      <div class="mini-card"><strong>Brute Force</strong><span>10 hits · MITRE T1110</span><p>10 wrong passwords on the login page.</p></div>
+      <div class="mini-card"><strong>SQL Injection</strong><span>3 hits · MITRE T1190</span><p>Database attack words hidden in the search box.</p></div>
+      <div class="mini-card"><strong>XSS</strong><span>2 hits · MITRE T1059.007</span><p>Malicious script tags sent through search.</p></div>
+      <div class="mini-card"><strong>Scanning</strong><span>13 hits · MITRE T1595</span><p>Knocking on hidden paths like a scanner tool.</p></div>
+      <div class="mini-card"><strong>Flooding</strong><span>120 hits · MITRE T1498</span><p>120 fast requests, like a crowd at the door.</p></div>
+    </div>
+  </section>
+
+  <section class="landing-section" id="safety">
+    <h2>Safety rules</h2>
+    <div class="landing-cards">
+      <div class="mini-card"><strong>Target is locked</strong><p>Attacks can only go to the local demo website inside Docker. There is no address box to type in.</p></div>
+      <div class="mini-card"><strong>Local lab only</strong><p>The server refuses to start for any non-local target, and ignores target fields sent by a client.</p></div>
+      <div class="mini-card"><strong>Detection, not damage</strong><p>CYBER TRACE only detects and reports. The demo website is a practice site made for this lab.</p></div>
+    </div>
+  </section>
+
+  <section class="landing-section landing-cta" id="cta">
+    <h2>Ready to attack</h2>
+    <p>Open the simulator dashboard and run your first local scenario.</p>
+    <button class="hero-open-btn" type="button" data-open-dashboard>Open simulator</button>
+  </section>
+
+  <footer>CYBER TRACE lab · Attack Simulator runs only against the local demo website inside Docker.</footer>
+</div>
+
+<!-- ============================== DASHBOARD ============================== -->
+<div id="dashboardView" hidden>
+  <aside class="sidebar">
+    <button class="side-logo" id="sideLogo" type="button" data-goto-page="simulator" title="Attack Simulator">
+      <svg viewBox="0 0 120 120" class="side-robot" aria-hidden="true">
+        <ellipse cx="60" cy="52" rx="36" ry="32" fill="#c8102e"/>
+        <ellipse cx="60" cy="54" rx="27" ry="23" fill="#060608"/>
+        <g class="side-eyes-normal">
+          <rect x="42" y="44" width="12" height="10" rx="2" fill="#fff"/>
+          <rect x="66" y="44" width="12" height="10" rx="2" fill="#fff"/>
+        </g>
+        <g class="side-eyes-red">
+          <rect x="40" y="50" width="15" height="3.5" rx="1.7" fill="#ff4059" transform="rotate(-10 47 51)"/>
+          <rect x="65" y="50" width="15" height="3.5" rx="1.7" fill="#ff4059" transform="rotate(10 72 51)"/>
+        </g>
+        <rect x="46" y="82" width="28" height="26" rx="9" fill="#c8102e"/>
+      </svg>
+      <span class="side-logo-text">ATTACK<br>SIMULATOR</span>
+    </button>
+
+    <nav class="side-nav">
+      <button type="button" class="side-btn active" data-page="simulator">Attack Simulator</button>
+      <button type="button" class="side-btn" data-page="overview">Overview</button>
+      <button type="button" class="side-btn" data-page="console">Live Console</button>
+      <button type="button" class="side-btn" data-page="history">Run History</button>
+      <button type="button" class="side-btn" data-page="safety">Safety Rules</button>
+    </nav>
+
+    <div class="side-target">
+      <span class="side-target-title">TARGET LOCKED</span>
+      <span>Demo Website (local)</span>
+      <span class="side-target-dim">http://demo-site · Editable URLs: 0</span>
+    </div>
+  </aside>
+
+  <main class="dash-main">
+    <!-- Attack Simulator page (always first) -->
+    <section class="dash-page active" id="page-simulator">
+      <div class="target-strip">
+        <span class="lock-badge">🔒 TARGET LOCKED</span>
+        <span>Demo Website — <code>http://demo-site</code> inside Docker <span class="dim">(http://localhost:8080 on this laptop)</span></span>
+        <span class="strip-right">Editable URLs: <strong>0</strong></span>
+      </div>
+
+      <div class="sim-grid">
+        <section class="panel choose-panel">
+          <h2>Choose a scenario</h2>
+          <div class="scenario-grid">
+            <article class="sc-card" data-card="normal">
+              <div class="sc-head"><h3>Normal User</h3><span class="tag tag-safe">6 HITS</span></div>
+              <p>Good visitor: pages + correct login.</p>
+              <div class="sc-meta"><span>MITRE —</span><span>Safe</span></div>
+              <button class="run-btn" data-scenario="normal">▶ Run</button>
+            </article>
+            <article class="sc-card" data-card="brute">
+              <div class="sc-head"><h3>Brute Force</h3><span class="tag tag-high">10 HITS</span></div>
+              <p>10 wrong passwords on login.</p>
+              <div class="sc-meta"><span>MITRE T1110</span><span>High</span></div>
+              <button class="run-btn" data-scenario="brute">▶ Run</button>
+            </article>
+            <article class="sc-card" data-card="sqli">
+              <div class="sc-head"><h3>SQL Injection</h3><span class="tag tag-critical">3 HITS</span></div>
+              <p>Attack words in the search box.</p>
+              <div class="sc-meta"><span>MITRE T1190</span><span>Critical</span></div>
+              <button class="run-btn" data-scenario="sqli">▶ Run</button>
+            </article>
+            <article class="sc-card" data-card="xss">
+              <div class="sc-head"><h3>XSS</h3><span class="tag tag-high">2 HITS</span></div>
+              <p>Script tags through search.</p>
+              <div class="sc-meta"><span>MITRE T1059.007</span><span>High</span></div>
+              <button class="run-btn" data-scenario="xss">▶ Run</button>
+            </article>
+            <article class="sc-card" data-card="scan">
+              <div class="sc-head"><h3>Scanning</h3><span class="tag tag-medium">13 HITS</span></div>
+              <p>Hidden paths, sqlmap-style.</p>
+              <div class="sc-meta"><span>MITRE T1595</span><span>Medium</span></div>
+              <button class="run-btn" data-scenario="scan">▶ Run</button>
+            </article>
+            <article class="sc-card" data-card="flood">
+              <div class="sc-head"><h3>Flooding</h3><span class="tag tag-high">120 HITS</span></div>
+              <p>120 fast requests to home page.</p>
+              <div class="sc-meta"><span>MITRE T1498</span><span>High</span></div>
+              <button class="run-btn" data-scenario="flood">▶ Run</button>
+            </article>
+          </div>
+        </section>
+
+        <section class="panel live-panel">
+          <div class="panel-head">
+            <h2>Live Run</h2>
+            <span class="pill js-pill">Idle</span>
+          </div>
+          <div class="live-stats">
+            <div>
+              <div class="live-name js-live-name">No scenario running</div>
+              <div class="live-hits"><strong class="js-hits-done">0</strong><span class="dim"> / </span><span class="js-hits-total">0</span> hits</div>
+            </div>
+            <div class="live-controls">
+              <div class="speed-group" role="group" aria-label="Speed">
+                <button type="button" class="speed-btn" data-speed="0.5">0.5×</button>
+                <button type="button" class="speed-btn active" data-speed="1">1×</button>
+                <button type="button" class="speed-btn" data-speed="2">2×</button>
+                <button type="button" class="speed-btn" data-speed="4">4×</button>
+              </div>
+              <button type="button" class="ctl-btn js-pause-btn" disabled>Pause</button>
+              <button type="button" class="ctl-btn ctl-stop js-stop-btn" disabled>■ Stop</button>
+            </div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-bar"><div class="progress-fill js-progress-fill"></div></div>
+            <span class="progress-pct js-progress-pct">0%</span>
+          </div>
+          <div id="consoleLive" class="console"><span class="console-empty">Console is empty. Press Run on a scenario…</span></div>
+          <p class="hint">After a run, open the <a href="http://localhost:3000" target="_blank" rel="noopener">CYBER TRACE Live Monitor</a> to see the alert.</p>
+        </section>
+      </div>
+    </section>
+
+    <!-- Overview page -->
+    <section class="dash-page" id="page-overview">
+      <div class="metrics-row">
+        <div class="metric-box"><span class="metric-label">Scenarios</span><strong class="metric-value">6</strong><span class="metric-sub">Normal + 5 attacks</span></div>
+        <div class="metric-box"><span class="metric-label">Hits sent</span><strong class="metric-value js-metric-hits">0</strong><span class="metric-sub">to local demo site</span></div>
+        <div class="metric-box"><span class="metric-label">Runs finished</span><strong class="metric-value js-metric-runs">0</strong><span class="metric-sub">in this session</span></div>
+        <div class="metric-box"><span class="metric-label">Editable URLs</span><strong class="metric-value">0</strong><span class="metric-sub">target is locked</span></div>
+      </div>
+      <div class="overview-grid">
+        <section class="panel">
+          <h2>Scenarios by severity</h2>
+          <div id="severityBars" class="severity-bars">
+            <p class="empty-note">No finished runs yet.</p>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Recent runs</h2>
+          <ul id="recentRuns" class="run-list"><li class="empty-note">No runs yet in this session.</li></ul>
+        </section>
+      </div>
+    </section>
+
+    <!-- Live Console page -->
+    <section class="dash-page" id="page-console">
+      <section class="panel console-panel">
+        <div class="panel-head">
+          <h2>Live Console</h2>
+          <span class="pill js-pill">Idle</span>
+        </div>
+        <div class="live-stats">
+          <div>
+            <div class="live-name js-live-name">No scenario running</div>
+            <div class="live-hits"><strong class="js-hits-done">0</strong><span class="dim"> / </span><span class="js-hits-total">0</span> hits</div>
+          </div>
+          <div class="live-controls">
+            <button type="button" class="ctl-btn js-pause-btn" disabled>Pause</button>
+            <button type="button" class="ctl-btn ctl-stop js-stop-btn" disabled>■ Stop</button>
+          </div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-bar"><div class="progress-fill js-progress-fill"></div></div>
+          <span class="progress-pct js-progress-pct">0%</span>
+        </div>
+        <div id="consoleFull" class="console"><span class="console-empty">Console is empty. Lines from the simulator will appear here…</span></div>
+      </section>
+    </section>
+
+    <!-- Run History page -->
+    <section class="dash-page" id="page-history">
+      <section class="panel history-panel">
+        <div class="panel-head">
+          <h2>Run History</h2>
+          <span class="pill" id="historyCount">0 runs</span>
+        </div>
+        <table class="history-table">
+          <thead><tr><th>Scenario</th><th>Started</th><th>Hits</th><th>State</th></tr></thead>
+          <tbody id="historyBody"><tr><td colspan="4" class="empty-note">No runs yet in this session.</td></tr></tbody>
+        </table>
+      </section>
+    </section>
+
+    <!-- Safety Rules page -->
+    <section class="dash-page" id="page-safety">
+      <section class="panel safety-panel">
+        <h2>Safety Rules</h2>
+        <ul class="safety-list">
+          <li><strong>Target is locked to the local demo website only</strong> — <code>http://demo-site</code> inside Docker (http://localhost:8080 on this laptop). There is no editable URL field anywhere: <strong>Editable URLs = 0</strong>.</li>
+          <li><strong>Real websites can never be attacked from here.</strong> The server refuses to start if its target is not demo-site/localhost, and it ignores any target/url field sent in a request.</li>
+          <li><strong>Only whitelisted scenarios run:</strong> Normal User, Brute Force, SQL Injection, XSS, Scanning, Flooding — the same code as the command-line simulator.</li>
+          <li><strong>One run at a time.</strong> Pause, resume, stop and speed controls only affect the currently running local scenario.</li>
+          <li><strong>Detection, not damage:</strong> CYBER TRACE watches the demo site's logs and reports alerts. The demo website is a practice site made for this lab.</li>
+        </ul>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

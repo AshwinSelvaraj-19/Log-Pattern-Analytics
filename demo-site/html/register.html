@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account — README Generator</title>
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    <meta name="description" content="Create an account to use the README Generator.">
+    <link rel="stylesheet" href="css/themes.css">
+    <link rel="stylesheet" href="css/auth.css">
+    <!-- Loaded in <head>, not deferred: ThemeProvider.init() applies the saved
+         theme before the first paint, so a reload never flashes the default
+         palette. It only touches document.documentElement, and the switcher
+         itself is mounted later on DOMContentLoaded. -->
+    <script src="js/themes.js?v=rose-default"></script>
+</head>
+<body>
+    <div class="page-bg" aria-hidden="true"></div>
+
+    <div class="auth-container">
+        <div class="auth-nav">
+            <a href="index.html" class="nav-logo">
+                <span class="logo-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="16 18 22 12 16 6"/>
+                        <polyline points="8 6 2 12 8 18"/>
+                    </svg>
+                </span>
+                <span class="logo-text">ReadmeGen</span>
+            </a>
+            <div class="nav-actions">
+                <a href="landing.html" class="nav-home-link">Home</a>
+                <div id="theme-mount"></div>
+            </div>
+        </div>
+
+        <main class="auth-card">
+            <h1 class="auth-title">Create an account</h1>
+            <p class="auth-subtitle">Register to start building your GitHub Profile README.</p>
+
+            <div class="auth-message" id="auth-message" role="alert" aria-live="assertive">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <span id="auth-message-text"></span>
+            </div>
+
+            <form class="auth-form" id="register-form" novalidate>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="At least 6 characters" autocomplete="new-password" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirm-password">Confirm Password</label>
+                    <input type="password" id="confirm-password" name="confirm-password" placeholder="Repeat your password" autocomplete="new-password" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block" id="register-btn">Create Account</button>
+            </form>
+
+            <p class="auth-footer">
+                Already have an account? <a href="index.html">Login</a>
+            </p>
+
+            <p class="auth-note">
+                <strong>Student project.</strong> Your account is saved in a Supabase
+                database. The password is hashed with bcrypt before it is stored, and
+                the plain password is never kept. There is no email verification yet,
+                so please use a test account rather than a real password.
+            </p>
+        </main>
+    </div>
+
+    <script src="js/supabase-config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/auth-pages.js"></script>
+</body>
+</html>
